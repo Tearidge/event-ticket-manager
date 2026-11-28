@@ -1,0 +1,110 @@
+# Mimari ve kararlar
+
+## Kapsam
+
+JavaScript, React, Express ve MongoDB. User/admin, rezervasyon, etkinlik yönetimi,
+site içi bildirim. Gerçek ödeme/iade, dış bildirim, koltuk seçimi ve yayınlama yok.
+Yeni özellikten önce etki analizi ve önemli değişiklikler için kullanıcı onayı gerekir.
+
+## Sorumluluklar ve bağımlılık yönü
+
+`http/app.js` → `services/*` → `contracts/repositories.js` sözleşmeleri.
+`infrastructure/mongo/*` bu sözleşmeleri uygular. `composition/create-system.js`
+uygulamaları servis factory'lerine dışarıdan verir. Servisler HTTP/Mongoose import etmez.
+Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriyle ifade edilir.
+
+### SRP
+
+- `http/validation.js`: API sınırında girdi doğrulama.
+- `http/security.js`: cookie dışındaki CSRF, header ve giriş sınırı.
+- `services/reservations.js`: rezervasyon iş akışı, sahiplik, fiyat ve iptal.
+- `services/events.js`: etkinlik yönetimi ve düzenleme kısıtları.
+- `infrastructure/mongo/repositories.js`: MongoDB sorguları ve transaction adaptörü.
+- `infrastructure/auth/passwords.js`: parola hash ve doğrulama.
+
+### OCP
+
+`createReservationService` fiyatlayıcı alır; `pricing.js` standart uygulamadır.
+`server/tests/unit/rules.test.js` indirimli bir fonksiyon vererek aynı rezervasyon
+akışının farklı fiyatla çalıştığını gösterir. Koltuk/ödeme için bugün strateji yoktur.
+
+### LSP
+
+Değiştirilebilir fiyatlayıcı aynı para biriminde tam sayı kuruş ve aynı quote alanlarını
+döndürmelidir; hata AppError sözleşmesine uymalıdır. Repository test doubles ve Mongo
+adaptörü eksik okumada null, kimliklerde string, tarihlerde Date kullanır. İşlem callback'i
+tekrar çalışabileceğinden dış servis yan etkisi içeremez. Bu, keyfi bir adapter'ın doğru
+olduğuna dair bir iddia değildir; yeni adapter aynı sözleşme testleriyle doğrulanmalıdır.
+
+### ISP
+
+Auth servisi yalnız users ve passwords alır. Rezervasyon servisi yalnız kullandığı
+rezervasyon okuma ve transaction yeteneklerini alır. Bildirim sağlayıcısı gibi henüz
+gerekmeyen genel arayüzler yoktur. Repository yetenekleri mevcut iş akışına göre küçüktür;
+her CRUD işlemi için yapay bir sınıf oluşturulmaz.
+
+### DIP
+
+Clock, fiyatlayıcı, repository ve transaction runner composition root'tan sağlanır.
+Servis unit testleri veritabanı veya Express olmadan çalışır. Transaction'ın altyapı
+uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sızmaz.
+
+## Karar: Modüler tek backend
+
+- Gerekçe: Kısa teslim süresi; bir süreç, tek veritabanı ve açık bağımlılık sınırları.
+- Alternatif: Tam Clean Architecture/DDD veya mikroservis.
+- Bedel/sınır: Dağıtık ölçekleme hedeflenmez; ileride ölçülen ihtiyaca göre ayrılır.
+
+## Karar: MongoDB transaction ve gömülü bilet türleri
+
+- Gerekçe: Tek etkinlikte 1–2 tür; koşullu atomik kontenjan güncellemesi kolaydır.
+  Rezervasyon, kontenjan ve bildirim çok kayıt değiştirdiğinde tek transaction kullanılır.
+- Alternatif: Ayrı envanter koleksiyonu; ödeme/koltuk eklenirken yeniden değerlendirilecek.
+- Bedel/sınır: Replica set gerektirir. Tek etkinliğe yoğun yazma aynı belge üzerinde yarışır.
+  Büyük etkinlik toplu iptalleri bugün tek transaction'dadır; çok büyük hacimde job/outbox gerekir.
+
+## Karar: Oturum cookie'si
+
+- Gerekçe: MongoDB session store, HttpOnly ve SameSite=Lax; açık çıkış davranışı.
+- Alternatif: JWT ve token yenileme/iptal altyapısı.
+- Bedel/sınır: Sunucuda oturum saklama, CSRF koruması ve ek DB erişimi.
+  Giriş sınırlaması tek süreç belleğindedir; çoklu instance için paylaşılan store gerekir.
+  HTTPS yayın hazırlığı bu kapsamda doğrulanmadı.
+
+## Karar: Geçmişi koruyan silme
+
+- Gerekçe: Rezervasyonsuz fiziksel silme; geçmiş varsa zorunlu gerekçe ile `removed`.
+  Aktif rezervasyonlar iptal edilir ve her rezervasyon için kalıcı bildirim eklenir.
+- Alternatif: Rezervasyonlu silmeyi tamamen yasaklamak; kullanıcı bunu istemedi.
+- Bedel/sınır: Silinen etkinlik admin/geçmişte durur; kullanıcı listesi/detayından kaldırılır.
+
+## İş kuralları
+
+- Para: TRY, kuruş cinsinden tam sayılar. Toplam backend'de hesaplanır ve snapshot saklanır.
+- Tarih: UTC Date; giriş/gösterim Europe/Istanbul (UTC+03:00).
+- Rezervasyon: 1–5 adet ve tek tür. Başlangıç anında rezervasyon/kullanıcı iptali kapanır.
+- Geçmiş varsa tarih, tür sayısı, bilet kimliği/adı/fiyatı kilitli; kapasite reserved altına inmez.
+- Etkinlik iptali başlangıçtan önce; yayından kaldırma geçmişi koruyarak sonradan da yapılabilir.
+- İptal edilmiş etkinlik yeniden açılamaz.
+- Request key user kapsamında unique. Aynı içerik aynı sonucu, farklı içerik 409 döndürür.
+  İptal edilmiş rezervasyonun aynı request key ile tekrarı yeni rezervasyon açmaz.
+- Etkinlik yazıları rezervasyon/düzenleme/silme yarışını aynı belge üzerinde seri hale getirir.
+- Transaction retry'ları saf DB işlemleridir. Hata tüm transaction'ı geri alır.
+- Kullanıcı yalnız kendi rezervasyon ve bildirimlerine erişir. Admin rolü kayıt isteğinden alınmaz.
+- Para ödenmiş kabul edilir; gerçek para işlemi ve iade takibi yoktur.
+  Bildirim, rezervasyonda kaydedilmiş tutarın iade edileceğini söyler.
+- Bildirim MongoDB'de kalır; okundu işareti silmez. Giriş/sayfa açılışı/odağa dönüşte kontrol edilir.
+
+## Arayüz
+
+Üst gezinmenin altında ikincil arama, masaüstünde solda kategori/tarih filtreleri,
+mobilde açılır filtre paneli. Yakınlık ve ortak yüzeylerle bilgi grupları; kart, buton,
+etiket ve boşluklarda token tutarlılığı. Özgün kategori çizimleri SVG'dir; harici görsel
+veya font servisi gerekmez. Native dialog klavye odağını ve modal davranışı sağlar.
+Loading, empty, error, success, sold-out durumları; durum adı ve renk birlikte kullanılır.
+
+## Araç sınırları
+
+Mongoose şemaları veri erişiminde; Zod API doğrulamasında; Express HTTP katmanında kalır.
+React state ve native form yeterlidir; Redux, DI container, UI kit veya form kütüphanesi yoktur.
+Her yeni bağımlılık ihtiyaç ve mevcut araçlarla çözüm açısından değerlendirilmelidir.

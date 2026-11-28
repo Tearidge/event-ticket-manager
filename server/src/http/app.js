@@ -1,0 +1,94 @@
+import express from 'express';
+import session from 'express-session';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import { AppError, requireUser } from '../services/errors.js';
+import { csrfProtection, createLoginLimiter, newCsrfToken, securityHeaders } from './security.js';
+import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema } from './validation.js';
+
+export function createApp({ system, sessionStore, secret, origin, production = false, loginLimit }) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
+  app.use(express.json({ limit: '32kb' }));
+  app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  app.use('/api', session({
+    name: 'etkin.sid', secret, store: sessionStore,
+    resave: false, saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 8 * 60 * 60 * 1000 },
+  }));
+  app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+  app.get('/api/auth/csrf', (req, res) => {
+    req.session.csrfToken ??= newCsrfToken();
+    res.json({ token: req.session.csrfToken });
+  });
+  app.use('/api', csrfProtection(origin));
+  app.use('/api', async (req, res, next) => {
+    req.actor = await system.auth.current(req.session.userId);
+    next();
+  });
+  const establish = async (req, user) => {
+    await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+    req.session.userId = user.id;
+    req.session.csrfToken = newCsrfToken();
+    await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
+    return { user, csrfToken: req.session.csrfToken };
+  };
+  const loginLimiter = createLoginLimiter(loginLimit);
+  app.post('/api/auth/register', loginLimiter, async (req, res) => {
+    const user = await system.auth.register(parse(registrationSchema, req.body));
+    res.status(201).json(await establish(req, user));
+  });
+  app.post('/api/auth/login', loginLimiter, async (req, res) => {
+    res.json(await establish(req, await system.auth.login(parse(loginSchema, req.body))));
+  });
+  app.post('/api/auth/logout', async (req, res) => {
+    await new Promise((resolve, reject) => req.session.destroy(error => error ? reject(error) : resolve()));
+    res.clearCookie('etkin.sid', { httpOnly: true, sameSite: 'lax', secure: production });
+    res.status(204).end();
+  });
+  app.get('/api/auth/me', (req, res) => res.json({ user: req.actor }));
+  app.get('/api/events', async (req, res) => res.json(await system.events.list(parse(listSchema, req.query), req.actor)));
+  app.get('/api/events/:id', async (req, res) => res.json(await system.events.detail(parse(idSchema, req.params.id), req.actor)));
+  app.get('/api/admin/events', async (req, res) => res.json(await system.events.list(parse(listSchema, req.query), req.actor, true)));
+  app.get('/api/admin/events/:id', async (req, res) => res.json(await system.events.detail(parse(idSchema, req.params.id), req.actor, true)));
+  app.get('/api/admin/events/:id/reservations', async (req, res) => res.json(await system.events.reservationSummary(req.actor, parse(idSchema, req.params.id))));
+  app.post('/api/admin/events', async (req, res) => res.status(201).json(await system.events.create(req.actor, parse(eventSchema, req.body))));
+  app.patch('/api/admin/events/:id', async (req, res) => res.json(await system.events.update(req.actor, parse(idSchema, req.params.id), parse(eventSchema, req.body))));
+  app.post('/api/admin/events/:id/cancel', async (req, res) => res.json(await system.events.cancel(req.actor, parse(idSchema, req.params.id), parse(reasonSchema, req.body).reason)));
+  app.delete('/api/admin/events/:id', async (req, res) => res.json(await system.events.remove(req.actor, parse(idSchema, req.params.id), parse(reasonSchema, req.body ?? {}).reason)));
+  app.post('/api/reservations', async (req, res) => res.status(201).json(await system.reservations.create(req.actor, parse(reservationSchema, req.body), req.get('idempotency-key'))));
+  app.get('/api/me/reservations', async (req, res) => res.json(await system.reservations.list(req.actor)));
+  app.post('/api/reservations/:id/cancel', async (req, res) => res.json(await system.reservations.cancel(req.actor, parse(idSchema, req.params.id))));
+  app.get('/api/me/notifications', async (req, res) => {
+    requireUser(req.actor);
+    res.json(await system.repositories.notifications.list(req.actor.id, parse(pageSchema, req.query).page));
+  });
+  app.post('/api/me/notifications/:id/read', async (req, res) => {
+    requireUser(req.actor);
+    const notification = await system.repositories.notifications.markRead(parse(idSchema, req.params.id), req.actor.id);
+    if (!notification) throw new AppError('NOT_FOUND', 'Bildirim bulunamadı.', 404);
+    res.json(notification);
+  });
+  app.use('/api', (req, res, next) => next(new AppError('NOT_FOUND', 'API yolu bulunamadı.', 404)));
+  const dist = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
+  if (existsSync(dist)) {
+    app.use(express.static(dist));
+    app.get('/{*path}', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+  }
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const known = error instanceof AppError;
+    const badJson = error.type === 'entity.parse.failed';
+    const tooLarge = error.type === 'entity.too.large';
+    const status = known ? error.status : badJson ? 400 : tooLarge ? 413 : 500;
+    if (status === 500) console.error('Request failed', { name: error.name, code: error.code ?? 'UNEXPECTED' });
+    res.status(status).json({ error: {
+      code: known ? error.code : badJson ? 'INVALID_JSON' : tooLarge ? 'BODY_TOO_LARGE' : 'INTERNAL_ERROR',
+      message: known ? error.message : badJson ? 'JSON gövdesi geçersiz.' : tooLarge ? 'İstek boyutu çok büyük.' : 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+      ...(known && error.fields ? { fields: error.fields } : {}),
+    } });
+  });
+  return app;
+}

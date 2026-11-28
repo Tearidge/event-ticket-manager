@@ -4,8 +4,10 @@ JavaScript, React, Express ve MongoDB ile geliştirilen iş başvurusu projesi.
 
 ## Durum
 
-Plan onaylandı. Repository ve proje iskeleti hazırlandı; uygulama geliştirmesi devam ediyor.
-Henüz uygulama testleri çalıştırılmadı. Canlı yayın ve gerçek ödeme kapsam dışıdır.
+Backend tamamlandı: auth, etkinlik yönetimi, atomik rezervasyon/iptal ve kalıcı bildirimler.
+Gerçek MongoDB 8 replica set üzerinde **25 birim + 11 API entegrasyon testi geçti**.
+React arayüzü hazırlandı ve üretim derlemesi geçti; tarayıcı doğrulaması devam ediyor.
+Canlı yayın ve gerçek ödeme kapsam dışıdır.
 
 ## Yerel hazırlık
 
@@ -34,4 +36,26 @@ yerel geliştirme içindir, internete açılmamalıdır.
 - Para alınmış kabul edilir. Gerçek ödeme, iade işlemi veya iade takibi yoktur.
   İptalde kaydedilmiş tutarın iade edileceği bildirilir.
 
-Plan ve mimari kararlar geliştirmeyle birlikte `docs/` altında belgelenecektir.
+## Doğrulama
+
+```sh
+npm run test:unit
+npm run test:integration
+npm run build
+npm run test:e2e
+```
+
+Entegrasyon testleri `.env` içindeki `TEST_MONGODB_URI` değerini kullanır ve yalnız
+`event_ticket_manager_test` adı/öneki taşıyan veritabanını kabul eder. Test koleksiyonlarını
+temizler; uygulama veritabanına bağlamayın. URI yoksa entegrasyon grubu atlanır.
+E2E için yerel Google Chrome gerekir; ayrı `event_ticket_manager_test_e2e` veritabanı
+ve 3002 portu kullanılır. Önce üretim derlemesini çalıştırın.
+
+## Mimari ve SOLID
+
+- [Mimari, iş kuralları ve somut SOLID uygulamaları](docs/decisions/architecture.md)
+- [Koltuk, fiyatlandırma, ödeme ve bildirim etki analizi](docs/decisions/extensibility.md)
+- Fiyatlandırma genişletme örneği: `server/tests/unit/rules.test.js`.
+
+Servisler Express/Mongoose import etmez; repository, transaction, clock ve fiyatlayıcı
+`server/src/composition/create-system.js` içinde dışarıdan verilir.

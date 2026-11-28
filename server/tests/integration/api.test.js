@@ -1,0 +1,155 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { randomUUID } from 'node:crypto';
+import { createSystem } from '../../src/composition/create-system.js';
+import { createApp } from '../../src/http/app.js';
+import { passwords } from '../../src/infrastructure/auth/passwords.js';
+
+const uri = process.env.TEST_MONGODB_URI;
+const enabled = Boolean(uri);
+if (enabled && !/^event_ticket_manager_test(?:_|$)/.test(new URL(uri).pathname.slice(1))) {
+  throw new Error('TEST_MONGODB_URI yalnız event_ticket_manager_test adlı veya bu önekli test veritabanına işaret edebilir.');
+}
+const origin = 'http://localhost:5173';
+let system, app, admin, user, other;
+const credentials = { email: 'test-user@example.test', password: 'test-password-123' };
+const eventData = (capacity = 8) => ({ title: 'Test etkinliği', description: 'Entegrasyon testi için oluşturulan örnek etkinlik açıklaması.', category: 'Teknoloji', location: 'İstanbul', startsAt: new Date(Date.now() + 86400000).toISOString(), ticketTypes: [{ name: 'Genel giriş', priceMinor: 12550, capacity }] });
+async function login(email, password = credentials.password) {
+  const agent = request.agent(app);
+  let csrf = (await agent.get('/api/auth/csrf')).body.token;
+  const result = await agent.post('/api/auth/login').set('Origin', origin).set('x-csrf-token', csrf).send({ email, password });
+  expect(result.status).toBe(200);
+  csrf = result.body.csrfToken;
+  return { agent, csrf, user: result.body.user };
+}
+const send = (client, method, path, data = {}) => client.agent[method](path).set('Origin', origin).set('x-csrf-token', client.csrf).send(data);
+async function newEvent(capacity = 8) {
+  const result = await send(admin, 'post', '/api/admin/events', eventData(capacity));
+  expect(result.status).toBe(201);
+  return result.body;
+}
+const reserve = (client, event, quantity = 1, key = randomUUID()) => send(client, 'post', '/api/reservations', { eventId: event.id, ticketTypeId: event.ticketTypes[0].id, quantity }).set('idempotency-key', key);
+
+describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
+  beforeAll(async () => { system = await createSystem(uri); });
+  beforeEach(async () => {
+    app = createApp({ system, secret: 'integration-test-secret-at-least-32-characters', origin });
+    for (const model of Object.values(system.models)) await model.deleteMany({});
+    const passwordHash = await passwords.hash(credentials.password);
+    await system.models.User.insertMany([
+      { name: 'Admin', email: 'test-admin@example.test', passwordHash, role: 'admin' },
+      { name: 'User', email: credentials.email, passwordHash, role: 'user' },
+      { name: 'Other', email: 'test-other@example.test', passwordHash, role: 'user' },
+    ]);
+    admin = await login('test-admin@example.test'); user = await login(credentials.email); other = await login('test-other@example.test');
+  });
+  afterAll(async () => { if (system) await system.close(); });
+
+  it('kayıt yalnız user oluşturur; rol enjeksiyonu reddedilir ve parola sızmaz', async () => {
+    const agent = request.agent(app);
+    const { token } = (await agent.get('/api/auth/csrf')).body;
+    const data = { name: 'Yeni Kullanıcı', email: 'new@example.test', password: 'test-password-456' };
+    expect((await agent.post('/api/auth/register').set('x-csrf-token', token).send({ ...data, role: 'admin' })).status).toBe(400);
+    const result = await agent.post('/api/auth/register').set('x-csrf-token', token).send(data);
+    expect(result.status).toBe(201);
+    expect(result.body.user.role).toBe('user');
+    expect(JSON.stringify(result.body)).not.toMatch(/passwordHash|scrypt/);
+    expect((await agent.get('/api/auth/me')).body.user.email).toBe(data.email);
+  });
+  it('yetki, CSRF, geçersiz kimlik ve bilinmeyen alanlar tutarlı reddedilir', async () => {
+    expect((await send(user, 'post', '/api/admin/events', eventData())).status).toBe(403);
+    expect((await admin.agent.post('/api/admin/events').send(eventData())).status).toBe(403);
+    expect((await admin.agent.post('/api/admin/events').set('Origin', 'https://foreign.test').set('x-csrf-token', admin.csrf).send(eventData())).status).toBe(403);
+    expect((await request(app).get('/api/events/invalid')).body.error.code).toBe('VALIDATION_ERROR');
+    expect((await request(app).get('/api/events?unknown=1')).status).toBe(400);
+  });
+  it('giriş denemeleri sınırlandırılır', async () => {
+    const limitedApp = createApp({ system, secret: 'integration-test-secret-at-least-32-characters', origin, loginLimit: { limit: 1 } });
+    const agent = request.agent(limitedApp);
+    const token = (await agent.get('/api/auth/csrf')).body.token;
+    const attempt = () => agent.post('/api/auth/login').set('x-csrf-token', token).send({ email: credentials.email, password: 'incorrect-password' });
+    expect((await attempt()).status).toBe(401);
+    const result = await attempt();
+    expect(result.status).toBe(429);
+    expect(result.headers['retry-after']).toBeTruthy();
+  });
+  it('eşzamanlı rezervasyonlar kontenjanı aşmaz', async () => {
+    const event = await newEvent(5);
+    const results = await Promise.all(Array.from({ length: 12 }, () => reserve(user, event)));
+    expect(results.filter(r => r.status === 201)).toHaveLength(5);
+    expect(results.filter(r => r.status === 409)).toHaveLength(7);
+    expect(await system.models.Reservation.countDocuments({ status: 'confirmed' })).toBe(5);
+    expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(5);
+  });
+  it('eşzamanlı aynı istek tek kayıt ve tek kontenjan değişikliği üretir', async () => {
+    const event = await newEvent(); const key = randomUUID();
+    const results = await Promise.all(Array.from({ length: 6 }, () => reserve(user, event, 2, key)));
+    expect(results.map(r => r.status)).toEqual(Array(6).fill(201));
+    expect(new Set(results.map(r => r.body.id)).size).toBe(1);
+    expect(await system.models.Reservation.countDocuments()).toBe(1);
+    expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(2);
+    expect((await reserve(user, event, 3, key)).body.error.code).toBe('IDEMPOTENCY_CONFLICT');
+  });
+  it('kullanıcı iptali sahiplik denetler ve yalnız bir kez iade/bildirim üretir', async () => {
+    const event = await newEvent(); const reservation = (await reserve(user, event, 2)).body;
+    expect((await send(other, 'post', `/api/reservations/${reservation.id}/cancel`)).status).toBe(404);
+    const results = await Promise.all(Array.from({ length: 4 }, () => send(user, 'post', `/api/reservations/${reservation.id}/cancel`)));
+    expect(results.every(r => r.status === 200)).toBe(true);
+    expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(0);
+    expect(await system.models.Notification.countDocuments()).toBe(1);
+    expect((await user.agent.get('/api/me/notifications')).body.items[0].message).toContain('iade edilecektir');
+  });
+  it('rezervasyonlu silme gerekçe ister; geçmiş korunur, tüm iptaller/bildirimler atomiktir', async () => {
+    const event = await newEvent(); await reserve(user, event, 2); await reserve(other, event);
+    expect((await send(admin, 'delete', `/api/admin/events/${event.id}`)).body.error.code).toBe('REASON_REQUIRED');
+    expect((await send(admin, 'delete', `/api/admin/events/${event.id}`, { reason: 'Mekân değişikliği' })).status).toBe(200);
+    expect((await request(app).get(`/api/events/${event.id}`)).status).toBe(404);
+    expect((await system.repositories.events.get(event.id)).status).toBe('removed');
+    expect(await system.models.Reservation.countDocuments({ status: 'cancelled' })).toBe(2);
+    expect(await system.models.Notification.countDocuments()).toBe(2);
+    await send(admin, 'delete', `/api/admin/events/${event.id}`, { reason: 'Tekrar' });
+    expect(await system.models.Notification.countDocuments()).toBe(2);
+    const notification = (await user.agent.get('/api/me/notifications')).body.items[0];
+    expect((await send(other, 'post', `/api/me/notifications/${notification.id}/read`)).status).toBe(404);
+    expect((await send(user, 'post', `/api/me/notifications/${notification.id}/read`)).body.readAt).toBeTruthy();
+    expect((await user.agent.get('/api/me/notifications')).body.unread).toBe(0);
+  });
+  it('transaction içinde son adım hata verirse tüm iptal geri alınır', async () => {
+    const event = await newEvent(); await reserve(user, event);
+    const original = system.models.Notification.insertMany;
+    system.models.Notification.insertMany = async () => { throw new Error('Injected storage failure'); };
+    try { expect((await send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Test iptali' })).status).toBe(500); }
+    finally { system.models.Notification.insertMany = original; }
+    expect((await system.repositories.events.get(event.id)).status).toBe('active');
+    expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(1);
+    expect(await system.models.Reservation.countDocuments({ status: 'confirmed' })).toBe(1);
+  });
+  it('etkinlik iptali ve rezervasyon yarışı tutarlı biter', async () => {
+    const event = await newEvent(50);
+    await reserve(user, event);
+    const results = await Promise.all([
+      send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Organizasyon iptali' }),
+      ...Array.from({ length: 6 }, () => reserve(user, event)),
+    ]);
+    expect(results[0].status).toBe(200);
+    expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(0);
+    expect(await system.models.Reservation.countDocuments({ status: 'confirmed' })).toBe(0);
+    expect(await system.models.Notification.countDocuments()).toBe(await system.models.Reservation.countDocuments());
+  });
+  it('rezervasyonlu etkinlikte tarih/fiyat kilitlidir, kapasite rezerve adedin altına inemez', async () => {
+    const event = await newEvent(); await reserve(user, event, 3);
+    const input = { ...eventData(), startsAt: event.startsAt, ticketTypes: event.ticketTypes.map(({ reserved, ...ticket }) => ticket) };
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, startsAt: new Date(Date.now() + 172800000).toISOString() })).body.error.code).toBe('EVENT_LOCKED');
+    input.ticketTypes[0].capacity = 2;
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, input)).body.error.code).toBe('CAPACITY_BELOW_RESERVED');
+    input.ticketTypes[0].capacity = 10;
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, title: 'Yeni başlık' })).status).toBe(200);
+  });
+  it('rezervasyonsuz silme fizikseldir ve çıkış oturumu kapatır', async () => {
+    const event = await newEvent();
+    expect((await send(admin, 'delete', `/api/admin/events/${event.id}`)).status).toBe(200);
+    expect(await system.repositories.events.get(event.id)).toBeNull();
+    expect((await send(user, 'post', '/api/auth/logout')).status).toBe(204);
+    expect((await user.agent.get('/api/me/reservations')).status).toBe(401);
+  });
+});
