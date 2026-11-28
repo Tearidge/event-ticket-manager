@@ -1,0 +1,17 @@
+{
+  "name": "@events/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../.env --watch src/index.js",
+    "start": "node --env-file=../.env src/index.js",
+    "seed": "node --env-file=../.env src/seed.js"
+  },
+  "dependencies": {
+    "connect-mongo": "^5.1.0",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "mongoose": "^8.19.4",
+    "zod": "^4.1.12"
+  }
+}
