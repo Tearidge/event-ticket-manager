@@ -11,7 +11,7 @@
  * @typedef {{findByKey:Function, get:Function, create:Function, listForUser:Function,
  * listForEvent:Function, cancel:Function, cancelForEvent:Function, hasForEvent:Function}} Reservations
  * @typedef {{get:Function, getPublic:Function, list:Function, create:Function,
- * update:Function, allocate:Function, release:Function, touch:Function,
+ * update:Function, allocate:Function, release:Function,
  * finish:Function, remove:Function}} Events
  * @typedef {{add:Function, list:Function, markRead:Function}} Notifications
  * @typedef {{events:Events, reservations:Reservations, notifications:Notifications}} UnitOfWork

@@ -13,7 +13,9 @@ export function createEventService({ events, reservations, runInTransaction, clo
     return runInTransaction(async repos => {
       const event = await repos.events.get(id);
       if (!event) fail('NOT_FOUND', 'Etkinlik bulunamadı.', 404);
-      if (event.status === target || event.status === 'removed') return { removed: true };
+      if (event.status === target || event.status === 'removed') {
+        return { removed: event.status === 'removed', cancelled: true };
+      }
       const history = await repos.reservations.hasForEvent(id);
       if (target === 'removed' && !history) {
         await repos.events.remove(id);

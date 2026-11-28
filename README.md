@@ -4,27 +4,57 @@ JavaScript, React, Express ve MongoDB ile geliştirilen iş başvurusu projesi.
 
 ## Durum
 
-Backend tamamlandı: auth, etkinlik yönetimi, atomik rezervasyon/iptal ve kalıcı bildirimler.
-Gerçek MongoDB 8 replica set üzerinde **25 birim + 11 API entegrasyon testi geçti**.
-React arayüzü hazırlandı ve üretim derlemesi geçti; tarayıcı doğrulaması devam ediyor.
-Canlı yayın ve gerçek ödeme kapsam dışıdır.
+MVP tamamlandı: auth, etkinlik yönetimi, atomik rezervasyon/iptal, kalıcı bildirimler
+ve responsive React arayüzü. Canlı yayın ve gerçek ödeme kapsam dışıdır.
+
+Doğrulanan sonuçlar:
+
+- Gerçek MongoDB 8 replica set üzerinde **25 birim + 11 API entegrasyon testi geçti**.
+- Chrome masaüstü ve mobil emülasyonunda **8 uçtan uca test geçti**.
+- İzole temiz kopyada `npm ci`, üretim derlemesi ve 36 backend testi geçti.
+- `npm audit`: 0 güvenlik açığı (kurulum sırasında).
+- Örnek verili ana sayfa ve mobil detay görsel olarak kontrol edildi; JS hatası ve yatay taşma görülmedi.
+
+Mobil testler Chrome emülasyonudur; fiziksel cihaz, Safari ve Firefox doğrulanmadı.
+
+![Etkin ana sayfa](docs/screenshots/home-desktop.png)
+
+[Mobil ana sayfa görüntüsü](docs/screenshots/home-mobile.png)
 
 ## Yerel hazırlık
 
 Node.js 20.18+ ve Docker Desktop (Linux containers) gerekir.
 
-```sh
-cp .env.example .env
-# .env içindeki SESSION_SECRET ve seed parolalarını değiştirin.
+PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+# Üretilen değeri .env içindeki SESSION_SECRET alanına yazın.
+# SEED_ADMIN_PASSWORD ve SEED_USER_PASSWORD alanlarına en az 10 karakter yerel parola yazın.
 npm ci
 docker compose up -d --wait
 npm run seed
 npm run dev
 ```
 
+macOS/Linux üzerinde dosya kopyalama komutu `cp .env.example .env` olarak değişir.
+`.env` zaten varsa üzerine yazmayın. Repo kopyası yerel/parolalı `.env` içermez.
+Seed tekrar çalıştırıldığında mevcut hesap, parola veya etkinlikleri değiştirmez.
+Admin/user e-posta ve parolaları kendi `.env` dosyanızdaki `SEED_*` değerleridir.
+
 Arayüz: http://localhost:5173. API: http://localhost:3001/api/health.
 MongoDB yalnızca loopback üzerinde erişilebilen tek düğümlü replica set'tir;
 yerel geliştirme içindir, internete açılmamalıdır.
+
+Docker komutu yeni kurulum sonrası bulunamıyorsa terminali yeniden açın ve Docker
+Desktop'ın Linux containers modunda çalıştığını kontrol edin. İlk başlatmada MongoDB
+imajının indirilmesi zaman alabilir. `docker compose ps` ile healthy durumunu doğrulayın.
+
+Üretim derlemesini yerelde denemek için `npm run build`, ardından `npm start` çalıştırın;
+`.env` içindeki `APP_ORIGIN` değerini `http://localhost:3001` yapın ve uygulamayı bu
+adresten açın. `npm run dev` için tekrar `http://localhost:5173` kullanın. `NODE_ENV`
+yerel HTTP kullanımında development kalır; production secure cookie HTTPS gerektirir.
 
 ## Onaylanan kapsam
 
@@ -55,6 +85,7 @@ ve 3002 portu kullanılır. Önce üretim derlemesini çalıştırın.
 
 - [Mimari, iş kuralları ve somut SOLID uygulamaları](docs/decisions/architecture.md)
 - [Koltuk, fiyatlandırma, ödeme ve bildirim etki analizi](docs/decisions/extensibility.md)
+- [API uçları, oturum ve hata sözleşmesi](docs/api.md)
 - Fiyatlandırma genişletme örneği: `server/tests/unit/rules.test.js`.
 
 Servisler Express/Mongoose import etmez; repository, transaction, clock ve fiyatlayıcı

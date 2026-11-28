@@ -132,6 +132,8 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
       ...Array.from({ length: 6 }, () => reserve(user, event)),
     ]);
     expect(results[0].status).toBe(200);
+    const repeated = await send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Tekrar istek' });
+    expect(repeated.body).toEqual(results[0].body);
     expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(0);
     expect(await system.models.Reservation.countDocuments({ status: 'confirmed' })).toBe(0);
     expect(await system.models.Notification.countDocuments()).toBe(await system.models.Reservation.countDocuments());
