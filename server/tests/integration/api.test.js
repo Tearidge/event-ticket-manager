@@ -154,4 +154,53 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
     expect((await send(user, 'post', '/api/auth/logout')).status).toBe(204);
     expect((await user.agent.get('/api/me/reservations')).status).toBe(401);
   });
+  it('aktif rezervasyon yoksa gerekçesiz iptal olur; aktif varsa reddedilir', async () => {
+    const empty = await newEvent();
+    expect((await send(admin, 'post', `/api/admin/events/${empty.id}/cancel`)).status).toBe(200);
+    const event = await newEvent();
+    const reservation = (await reserve(user, event)).body;
+    expect((await send(admin, 'post', `/api/admin/events/${event.id}/cancel`)).body.error.code).toBe('REASON_REQUIRED');
+    await send(user, 'post', `/api/reservations/${reservation.id}/cancel`);
+    expect((await send(admin, 'post', `/api/admin/events/${event.id}/cancel`)).status).toBe(200);
+    expect(await system.models.Notification.countDocuments()).toBe(1);
+  });
+  it('görsel etkinlikle kaydedilir; JSON listesine sızmaz, korunur/değişir/kaldırılır', async () => {
+    const image = { contentType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=' };
+    const input = { ...eventData(), image };
+    const result = await send(admin, 'post', '/api/admin/events', input);
+    expect(result.status).toBe(201);
+    const event = result.body;
+    expect(event.imageUrl).toContain(`/api/events/${event.id}/image`);
+    expect(JSON.stringify((await request(app).get('/api/events')).body)).not.toContain(image.base64);
+    expect(event).not.toHaveProperty('image');
+    let downloaded = await request(app).get(event.imageUrl);
+    expect(downloaded.status).toBe(200);
+    expect(downloaded.headers['content-type']).toMatch(/^image\/png/);
+    expect(downloaded.body.toString('base64')).toBe(image.base64);
+    await send(admin, 'patch', `/api/admin/events/${event.id}`, eventData());
+    expect((await request(app).get(event.imageUrl)).status).toBe(200);
+    const changed = { ...image, contentType: 'image/jpeg', base64: Buffer.from([255, 216, 255, 224, 0, 2, 255, 217]).toString('base64') };
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...eventData(), image: changed })).status).toBe(200);
+    downloaded = await request(app).get(event.imageUrl);
+    expect(downloaded.headers['content-type']).toMatch(/^image\/jpeg/);
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...eventData(), image: null })).status).toBe(200);
+    expect((await request(app).get(event.imageUrl)).status).toBe(404);
+  });
+  it('görsel türü, imzası, boyutu ve yetkisi doğrulanır', async () => {
+    const attempt = image => send(admin, 'post', '/api/admin/events', { ...eventData(), image });
+    expect((await attempt({ contentType: 'image/svg+xml', base64: Buffer.from('<svg/>').toString('base64') })).status).toBe(400);
+    expect((await attempt({ contentType: 'image/png', base64: Buffer.from('not-an-image').toString('base64') })).status).toBe(400);
+    expect((await attempt({ contentType: 'image/png', base64: Buffer.alloc(2 * 1024 * 1024 + 1).toString('base64') })).status).toBe(400);
+    expect((await attempt({ contentType: 'image/png', base64: 'a'.repeat(4 * 1024 * 1024) })).status).toBe(413);
+    expect((await send(user, 'post', '/api/admin/events', eventData())).status).toBe(403);
+    expect(await system.models.Event.countDocuments()).toBe(0);
+  });
+  it('kaldırılmış etkinliğin görselini yalnız admin okuyabilir', async () => {
+    const result = await send(admin, 'post', '/api/admin/events', { ...eventData(), image: { contentType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=' } });
+    const event = result.body;
+    await send(admin, 'post', `/api/admin/events/${event.id}/cancel`);
+    expect((await request(app).get(event.imageUrl)).status).toBe(404);
+    expect((await user.agent.get(event.imageUrl)).status).toBe(404);
+    expect((await admin.agent.get(event.imageUrl)).status).toBe(200);
+  });
 });

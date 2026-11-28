@@ -9,9 +9,9 @@ ve responsive React arayüzü. Canlı yayın ve gerçek ödeme kapsam dışıdı
 
 Doğrulanan sonuçlar:
 
-- Gerçek MongoDB 8 replica set üzerinde **25 birim + 11 API entegrasyon testi geçti**.
-- Chrome masaüstü ve mobil emülasyonunda **8 uçtan uca test geçti**.
-- İzole temiz kopyada `npm ci`, üretim derlemesi ve 36 backend testi geçti.
+- Gerçek MongoDB 8 replica set üzerinde **27 birim + 15 API entegrasyon testi geçti**.
+- Chrome masaüstü ve mobil emülasyonunda **10 uçtan uca test geçti**.
+- Lockfile ile temiz kurulum ve üretim derlemesi doğrulandı.
 - `npm audit`: 0 güvenlik açığı (kurulum sırasında).
 - Örnek verili ana sayfa ve mobil detay görsel olarak kontrol edildi; JS hatası ve yatay taşma görülmedi.
 
@@ -63,6 +63,11 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 - Bilet türüne göre 1–5 adet rezervasyon; TRY ve kuruş cinsinden tam sayı fiyatlar.
 - Atomik kontenjan ve rezervasyon, tekrarlı istek koruması, iptal.
 - Rezervasyonlu etkinlikte gerekçeli yayından kaldırma, kalıcı site içi bildirim.
+- Etkinlik iptalinde gerekçe yalnız aktif rezervasyon varsa zorunlu; aktif rezervasyonsuz iptal doğrudan yapılır.
+- Etkinlik başına tek JPEG/PNG/WebP görseli (en fazla 2 MB); admin formunda yükleme,
+  önizleme, değiştirme/kaldırma; kart ve detayda gösterim. MongoDB'de atomik kayıt; ek paket yok.
+- #131B2B / #2F4A63 / #5B91A3 / #CFEAE0 paleti, ayrı kart yüzeyleri ve hafif gölge;
+  dolgulu arama kontrolleri. Keşfet bağlantısı kaldırıldı; logo ana sayfaya döner.
 - Para alınmış kabul edilir. Gerçek ödeme, iade işlemi veya iade takibi yoktur.
   İptalde kaydedilmiş tutarın iade edileceği bildirilir.
 

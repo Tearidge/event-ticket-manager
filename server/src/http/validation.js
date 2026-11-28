@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '../services/errors.js';
+import { imageSchema } from './images.js';
 
 export const idSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Geçersiz kayıt kimliği.');
 const text = (min, max) => z.string().trim().min(min).max(max);
@@ -13,6 +14,7 @@ export const eventSchema = z.object({
   title: text(3, 120), description: text(20, 4000),
   category: z.enum(['Müzik', 'Teknoloji', 'Sanat', 'Sahne', 'Atölye']),
   location: text(3, 200), startsAt: date,
+  image: imageSchema.nullable().optional(),
   ticketTypes: z.array(z.object({
     id: idSchema.optional(), name: text(2, 50),
     priceMinor: z.number().int().min(0).max(100000000),

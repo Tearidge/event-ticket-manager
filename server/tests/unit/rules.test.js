@@ -81,6 +81,19 @@ describe('Altyapıdan bağımsız rezervasyon', () => {
   });
 });
 describe('Etkinlik kuralları', () => {
+  it('aktif rezervasyon yoksa gerekçesiz iptal edilir; geçmiş olması fark etmez', async () => {
+    const { events, repos } = fixture();
+    repos.reservations.hasForEvent.mockResolvedValue(true);
+    await events.cancel(admin, 'event-1');
+    expect(repos.events.finish).toHaveBeenCalledWith('event-1', 'cancelled', '', now);
+    expect(repos.notifications.add).toHaveBeenCalledWith([]);
+  });
+  it('aktif rezervasyon varsa iptal gerekçesi zorunludur', async () => {
+    const { events, repos } = fixture();
+    repos.reservations.listForEvent.mockResolvedValue([{ id: 'r-1', status: 'confirmed' }]);
+    await expect(events.cancel(admin, 'event-1')).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
+    expect(repos.events.finish).not.toHaveBeenCalled();
+  });
   it('user etkinlik oluşturamaz', async () => {
     await expect(fixture().events.create(actor, event())).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });

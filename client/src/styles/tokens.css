@@ -1,12 +1,20 @@
 :root {
-  --canvas:#f9f9fc;
-  --surface:#fff;
-  --ink:#232137;
-  --muted:#6f6b80;
-  --primary:#5143c7;
-  --primary-dark:#4033aa;
-  --primary-light:#f3f1ff;
-  --line:#e6e4ee;
-  --danger:#a53939;
+  color-scheme:dark;
+  --canvas:#131b2b;
+  --surface:#2f4a63;
+  --ink:#cfeae0;
+  --muted:#b5ccd1;
+  --primary:#cfeae0;
+  --primary-dark:#aad2c5;
+  --primary-light:#365d70;
+  --line:#4c6b80;
+  --button-fill:#5b91a3;
+  --button-hover:#7cabb9;
+  --button-ink:#131b2b;
+  --card:#cfeae0;
+  --card-ink:#131b2b;
+  --card-muted:#2f4a63;
+  --danger:#ffb4ab;
+  --danger-fill:#8c3139;
   --radius:12px
 }

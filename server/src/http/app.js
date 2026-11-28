@@ -11,6 +11,7 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
+  app.use('/api/admin/events', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '32kb' }));
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use('/api', session({
@@ -51,6 +52,10 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   app.get('/api/auth/me', (req, res) => res.json({ user: req.actor }));
   app.get('/api/events', async (req, res) => res.json(await system.events.list(parse(listSchema, req.query), req.actor)));
   app.get('/api/events/:id', async (req, res) => res.json(await system.events.detail(parse(idSchema, req.params.id), req.actor)));
+  app.get('/api/events/:id/image', async (req, res) => {
+    const image = await system.events.image(parse(idSchema, req.params.id), req.actor);
+    res.type(image.contentType).send(Buffer.from(image.bytes));
+  });
   app.get('/api/admin/events', async (req, res) => res.json(await system.events.list(parse(listSchema, req.query), req.actor, true)));
   app.get('/api/admin/events/:id', async (req, res) => res.json(await system.events.detail(parse(idSchema, req.params.id), req.actor, true)));
   app.get('/api/admin/events/:id/reservations', async (req, res) => res.json(await system.events.reservationSummary(req.actor, parse(idSchema, req.params.id))));

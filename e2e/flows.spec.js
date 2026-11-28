@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { createSystem } from '../server/src/composition/create-system.js';
 import { passwords } from '../server/src/infrastructure/auth/passwords.js';
@@ -36,6 +36,7 @@ test('arama, sol/mobil filtre ve boş durum', async ({ page }, testInfo) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Mimari buluşması' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Keşfet', exact: true })).toHaveCount(0);
   if (testInfo.project.name === 'mobile') await page.getByRole('button', { name: 'Filtreler', exact: true }).click();
   await page.getByLabel('Müzik', { exact: true }).click();
   await expect(page.getByLabel('Müzik', { exact: true })).toBeChecked();
@@ -76,12 +77,29 @@ test('admin oluşturma, düzenleme ve rezervasyonsuz silme', async ({ page }) =>
   await page.getByLabel('Mekân', { exact: true }).fill('Kadıköy · Test Galeri');
   await page.getByLabel('Açıklama', { exact: true }).fill('Sanat üzerine konuşmalar ve yeni üretimler için düzenlenen test etkinliği.');
   await page.getByLabel('Fiyat (TL)', { exact: true }).fill('350,50');
+  await page.getByLabel('Görsel seç', { exact: true }).setInputFiles({ name: 'test.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+  await expect(page.getByRole('alert')).toContainText('JPEG, PNG veya WebP');
+  await page.getByLabel('Görsel seç', { exact: true }).setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: readFileSync('docs/screenshots/home-desktop.png') });
+  await expect(page.getByAltText('Seçilen etkinlik görselinin önizlemesi')).toBeVisible();
   await page.getByRole('button', { name: 'Etkinliği oluştur', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Yeni sanat buluşması', exact: true })).toBeVisible();
+  const created = await system.models.Event.findOne({ title: 'Yeni sanat buluşması' });
+  await page.goto(`/etkinlikler/${created.id}`);
+  const photo = page.getByAltText('Yeni sanat buluşması etkinlik görseli', { exact: true });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  await page.goto('/');
+  await expect(page.getByAltText('Yeni sanat buluşması etkinlik görseli', { exact: true })).toBeVisible();
+  await page.goto('/yonetim');
   const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Yeni sanat buluşması', exact: true }) });
   await card.getByRole('link', { name: 'Düzenle', exact: true }).click();
+  await expect(page.getByAltText('Seçilen etkinlik görselinin önizlemesi')).toBeVisible();
+  await page.getByRole('button', { name: 'Görseli kaldır', exact: true }).click();
   await page.getByLabel('Başlık', { exact: true }).fill('Düzenlenen sanat buluşması');
   await page.getByRole('button', { name: 'Değişiklikleri kaydet' }).click();
   const updated = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Düzenlenen sanat buluşması' }) });
+  await expect(updated).toBeVisible();
+  expect((await system.repositories.events.get(created.id)).imageUrl).toBeNull();
   await updated.getByRole('button', { name: 'Sil', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği sil', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Düzenlenen sanat buluşması' })).toHaveCount(0);
@@ -98,4 +116,32 @@ test('admin gerekçeli kaldırma kullanıcıya iade bildirir', async ({ page }) 
   await expect(page.getByText(/Mekân kapandı nedeniyle iptal edildi/)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/tutarındaki ödemeniz iade edilecektir/)).toBeVisible();
+});
+test('aktif rezervasyonsuz iptal gerekçe istemez; arada rezervasyon gelirse gerekçe alanı açılır', async ({ page }) => {
+  await login(page, 'admin'); await page.goto('/yonetim');
+  await page.getByRole('button', { name: 'İptal et', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('Gerekçe', { exact: false })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği iptal et', exact: true }).click();
+  await expect(page.getByText('İptal edildi', { exact: true })).toBeVisible();
+
+  const past = await system.repositories.events.create({ ...input, title: 'Geçmişi bulunan etkinlik', startsAt: new Date(Date.now() + 7 * 86400000) });
+  const reservation = await system.reservations.create(user, { eventId: past.id, ticketTypeId: past.ticketTypes[0].id, quantity: 1 }, randomUUID());
+  await system.reservations.cancel(user, reservation.id);
+  await page.reload();
+  const pastCard = page.getByRole('article').filter({ has: page.getByRole('heading', { name: past.title, exact: true }) });
+  await pastCard.getByRole('button', { name: 'İptal et', exact: true }).click();
+  await expect(page.getByRole('dialog').getByLabel('Gerekçe', { exact: false })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği iptal et', exact: true }).click();
+  await expect(pastCard.getByText('İptal edildi', { exact: true })).toBeVisible();
+
+  const race = await system.repositories.events.create({ ...input, title: 'Eşzamanlı rezervasyon', startsAt: new Date(Date.now() + 7 * 86400000) });
+  await page.reload();
+  const raceCard = page.getByRole('article').filter({ has: page.getByRole('heading', { name: race.title, exact: true }) });
+  await raceCard.getByRole('button', { name: 'İptal et', exact: true }).click();
+  await system.reservations.create(user, { eventId: race.id, ticketTypeId: race.ticketTypes[0].id, quantity: 1 }, randomUUID());
+  await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği iptal et', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('gerekçe yazın');
+  await page.getByRole('dialog').getByLabel('Gerekçe', { exact: true }).fill('Program değişikliği');
+  await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği iptal et', exact: true }).click();
+  await expect(raceCard.getByText('İptal edildi', { exact: true })).toBeVisible();
 });

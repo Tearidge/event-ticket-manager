@@ -31,12 +31,13 @@ Rol girdisi kabul edilmez. Kayıt rolü user'dır. Parola 10–128 karakter; adm
 |---|---|---|
 | GET `/events` | Herkes | Yalnız aktif ve gelecekteki etkinlikler |
 | GET `/events/:id` | Herkes | Aktif etkinlik; iptal/kaldırma sonrası 404 |
+| GET `/events/:id/image` | Herkes/admin | Aktif etkinliğin görseli; kapalı etkinliklerde yalnız admin |
 | GET `/admin/events` | Admin | Tüm durumlar |
 | GET `/admin/events/:id` | Admin | Durum ve kaldırma gerekçesi dahil |
 | POST `/admin/events` | Admin | Etkinlik oluştur |
 | PATCH `/admin/events/:id` | Admin | Tüm düzenlenebilir form alanlarını gönder |
 | DELETE `/admin/events/:id` | Admin | `{reason?}`; geçmiş varsa gerekçe zorunlu |
-| POST `/admin/events/:id/cancel` | Admin | `{reason}`; başlangıçtan önce iptal |
+| POST `/admin/events/:id/cancel` | Admin | `{reason?}`; yalnız aktif rezervasyon varsa gerekçe zorunlu |
 | GET `/admin/events/:id/reservations` | Admin | Rezervasyon kayıtları ve tutarlar |
 
 Liste query: `search` (başlık/mekân, max 100), `category`, `from`, `to`, `page`.
@@ -60,6 +61,18 @@ Etkinlik gövdesi:
 
 Kategori: Müzik, Teknoloji, Sanat, Sahne, Atölye. 1–2 bilet türü. Düzenlerken mevcut
 biletin `id` alanını da gönderin. Rezervasyon geçmişi varsa tarih/tür/ad/fiyat kilitlidir.
+
+Görsel isteğe bağlıdır. Oluşturma/düzenleme gövdesinde `image: {contentType,base64}`
+gönderilir; JPEG/PNG/WebP ve en fazla 2 MB dosya desteklenir. MIME/imza, base64 ve
+boyut doğrulaması HTTP sınırında yapılır. `image: null` kaldırır, alanı göndermemek
+düzenlemede mevcut görseli korur. Etkinlik JSON yanıtları dosya verisi yerine `imageUrl`
+döndürür. Görsel byte'ları yalnız image ucundan kendi MIME türüyle ve nosniff ile sunulur.
+Etkinlik yazma uçlarında JSON sınırı 3 MB, diğer uçlarda 32 KB'dır.
+
+Aktif rezervasyonsuz etkinlik iptalinde `{}` yeterlidir; geçmişte iptal edilmiş
+rezervasyon olması gerekçe gerektirmez. Silmede rezervasyon geçmişi varsa gerekçe
+zorunluluğu devam eder. Onay penceresi açıkken yeni rezervasyon gelirse backend
+gerekçe ister; arayüz gerekçe alanını aynı pencerede açar.
 
 ## Rezervasyonlar ve bildirimler
 

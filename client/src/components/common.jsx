@@ -12,11 +12,12 @@ export function Pagination({ page, pages, onChange }) {
 }
 export function ConfirmDialog({ title, children, reasonRequired = false, reasonField = reasonRequired, onConfirm, onClose, label = 'Onayla' }) {
   const ref = useRef(); const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState();
+  const mustExplain = reasonRequired || error?.code === 'REASON_REQUIRED';
   useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close(); }, []);
   return <dialog ref={ref} className="dialog" aria-labelledby="dialog-title" onCancel={event => { if (busy) event.preventDefault(); else onClose(); }}>
     <form onSubmit={async event => { event.preventDefault(); setBusy(true); setError(null); try { await onConfirm(reason); onClose(); } catch (err) { setError(err); setBusy(false); } }}>
       <h2 id="dialog-title">{title}</h2><div className="muted">{children}</div>
-      {reasonField && <label className="field">Gerekçe{!reasonRequired && <small>Rezervasyon kaydı varsa zorunludur.</small>}<textarea required={reasonRequired} minLength={1} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} placeholder="Kullanıcılara gösterilecek gerekçe" /></label>}
+      {(reasonField || mustExplain) && <label className="field">Gerekçe{!mustExplain && <small>Rezervasyon kaydı varsa zorunludur.</small>}<textarea required={mustExplain} minLength={1} maxLength={500} value={reason} onChange={e => setReason(e.target.value)} placeholder="Kullanıcılara gösterilecek gerekçe" /></label>}
       <ErrorMessage error={error} /><div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onClose}>Vazgeç</button><button className="button danger" disabled={busy}>{busy ? 'İşleniyor…' : label}</button></div>
     </form>
   </dialog>;

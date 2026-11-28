@@ -21,18 +21,21 @@ export function createEventService({ events, reservations, runInTransaction, clo
         await repos.events.remove(id);
         return { removed: true };
       }
-      if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) {
-        fail('REASON_REQUIRED', 'Rezervasyonlu silme veya iptal için en fazla 500 karakterlik gerekçe yazın.');
-      }
       if (target === 'cancelled') assertActiveFuture(event, clock());
       const active = await repos.reservations.listForEvent(id, 'confirmed');
+      const reasonRequired = target === 'removed' ? history : active.length > 0;
+      const normalizedReason = typeof reason === 'string' ? reason.trim() : '';
+      if (reasonRequired && !normalizedReason) {
+        fail('REASON_REQUIRED', 'Aktif rezervasyonlu iptal veya rezervasyon geçmişi bulunan silme için gerekçe yazın.');
+      }
+      if (normalizedReason.length > 500) fail('INVALID_REASON', 'Gerekçe en fazla 500 karakter olabilir.');
       const now = clock();
-      await repos.events.finish(id, target, reason.trim(), now);
-      await repos.reservations.cancelForEvent(id, reason.trim(), now);
+      await repos.events.finish(id, target, normalizedReason, now);
+      await repos.reservations.cancelForEvent(id, normalizedReason, now);
       await repos.notifications.add(active.map(r => ({
         userId: r.userId, reservationId: r.id, eventId: id,
         title: 'Etkinlik iptal edildi',
-        message: `${event.title}, ${reason.trim()} nedeniyle iptal edildi. ${formatRefund(r.totalMinor)}`,
+        message: `${event.title}, ${normalizedReason} nedeniyle iptal edildi. ${formatRefund(r.totalMinor)}`,
         dedupKey: `event-cancel:${r.id}`,
       })));
       return { removed: target === 'removed', cancelled: true };
@@ -50,6 +53,11 @@ export function createEventService({ events, reservations, runInTransaction, clo
       return event;
     },
     async create(actor, input) { requireAdmin(actor); validate(input); return events.create(input); },
+    async image(id, actor) {
+      const image = await events.getImage(id, actor?.role === 'admin');
+      if (!image) fail('NOT_FOUND', 'Etkinlik görseli bulunamadı.', 404);
+      return image;
+    },
     async update(actor, id, input) {
       requireAdmin(actor);
       validate(input);

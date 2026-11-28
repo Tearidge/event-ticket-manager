@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 const variants = { Müzik: 'music', Teknoloji: 'tech', Sanat: 'art', Sahne: 'stage', Atölye: 'workshop' };
-export function EventCover({ category, large = false }) {
+export function EventCover({ category, imageUrl, title = '', large = false }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [imageUrl]);
+  if (imageUrl && !failed) return <div className={`event-cover has-image ${large ? 'cover-large' : ''}`}><img src={imageUrl} alt={`${title} etkinlik görseli`} loading={large ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} /></div>;
   return <div className={`event-cover ${variants[category] ?? 'tech'} ${large ? 'cover-large' : ''}`} aria-hidden="true">
     <svg viewBox="0 0 400 200" fill="none" preserveAspectRatio="xMidYMid slice">
       {category === 'Müzik' ? <g stroke="currentColor" strokeWidth="3">{Array.from({ length: 12 }, (_, i) => <ellipse key={i} cx="225" cy="100" rx={25 + i * 10} ry={25 + i * 5} transform={`rotate(${i * 8} 225 100)`} />)}</g> :

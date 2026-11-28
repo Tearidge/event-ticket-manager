@@ -7,9 +7,17 @@ const plain = value => {
 };
 const eventPlain = value => {
   const event = plain(value);
-  if (event) event.ticketTypes = event.ticketTypes.map(plain);
+  if (event) {
+    event.ticketTypes = event.ticketTypes.map(plain);
+    event.imageUrl = event.image?.contentType ? `/api/events/${event.id}/image?v=${new Date(event.updatedAt).getTime()}` : null;
+    delete event.image;
+  }
   return event;
 };
+const withImage = ({ image, ...input }) => ({
+  ...input,
+  ...(image !== undefined ? { image: image === null ? null : { contentType: image.contentType, data: Buffer.from(image.base64, 'base64') } } : {}),
+});
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function createRepositories(models, session = null) {
@@ -21,6 +29,11 @@ export function createRepositories(models, session = null) {
     events: {
       get: async id => eventPlain(await read(Event.findById(id))),
       getPublic: async id => eventPlain(await read(Event.findOne({ _id: id, status: 'active' }))),
+      async getImage(id, admin = false) {
+        const event = await read(Event.findOne({ _id: id, ...(admin ? {} : { status: 'active' }) }).select('image.contentType +image.data'));
+        if (!event?.image?.data) return null;
+        return { contentType: event.image.contentType, bytes: Buffer.from(event.image.data) };
+      },
       async list({ search, category, from, to, page = 1, limit = 9 } = {}, admin = false) {
         const filter = admin ? {} : { status: 'active', startsAt: { $gt: new Date() } };
         if (search) filter.$or = ['title', 'location'].map(field => ({ [field]: { $regex: escapeRegex(search), $options: 'i' } }));
@@ -32,10 +45,10 @@ export function createRepositories(models, session = null) {
         ]);
         return { items: items.map(eventPlain), total, page, pages: Math.ceil(total / limit) };
       },
-      create: input => create(Event, { ...input, ticketTypes: input.ticketTypes.map(({ id, ...t }) => t) }, eventPlain),
+      create: input => create(Event, { ...withImage(input), ticketTypes: input.ticketTypes.map(({ id, ...t }) => t) }, eventPlain),
       async update(id, input) {
         const old = await read(Event.findById(id));
-        old.set({ ...input, ticketTypes: input.ticketTypes.map(({ id: ticketId, ...t }) => ({
+        old.set({ ...withImage(input), ticketTypes: input.ticketTypes.map(({ id: ticketId, ...t }) => ({
           ...t, ...(ticketId ? { _id: ticketId } : {}), reserved: old.ticketTypes.id(ticketId)?.reserved ?? 0,
         })) });
         return eventPlain(await old.save(opts));

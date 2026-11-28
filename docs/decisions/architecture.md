@@ -85,6 +85,8 @@ uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sız
 - Rezervasyon: 1–5 adet ve tek tür. Başlangıç anında rezervasyon/kullanıcı iptali kapanır.
 - Geçmiş varsa tarih, tür sayısı, bilet kimliği/adı/fiyatı kilitli; kapasite reserved altına inmez.
 - Etkinlik iptali başlangıçtan önce; yayından kaldırma geçmişi koruyarak sonradan da yapılabilir.
+- İptalde yalnız aktif rezervasyon varsa gerekçe zorunludur. Önceden iptal edilmiş
+  rezervasyon geçmişi tek başına gerekçe gerektirmez. Silmede geçmiş varsa gerekçe zorunludur.
 - İptal edilmiş etkinlik yeniden açılamaz.
 - Request key user kapsamında unique. Aynı içerik aynı sonucu, farklı içerik 409 döndürür.
   İptal edilmiş rezervasyonun aynı request key ile tekrarı yeni rezervasyon açmaz.
@@ -102,6 +104,25 @@ mobilde açılır filtre paneli. Yakınlık ve ortak yüzeylerle bilgi grupları
 etiket ve boşluklarda token tutarlılığı. Özgün kategori çizimleri SVG'dir; harici görsel
 veya font servisi gerekmez. Native dialog klavye odağını ve modal davranışı sağlar.
 Loading, empty, error, success, sold-out durumları; durum adı ve renk birlikte kullanılır.
+
+Palet: #131B2B zemin, #2F4A63 yüzeyler, #5B91A3 düğme ve vurgu, #CFEAE0 metin/kartlar.
+Mint kartlarda koyu metin token'ları kullanılır; kartlar zeminden ayrılır ve hafif gölgelidir.
+Üst gezinmede Keşfet bağlantısı yoktur; logo ana sayfaya döner. Arama kutusu ve Ara düğmesi
+dolgu ve kenarlıklarıyla ayrı kontroller olarak görünür.
+
+## Karar: Etkinlik başına tek, sınırlı boyutta raster görsel
+
+- Karar: JPEG/PNG/WebP, en fazla 2 MB; MongoDB etkinlik belgesinde Buffer ve contentType.
+- Gerekçe: Küçük MVP'de yeni paket/servis gerekmez; etkinlik ve görsel tek belgeyle atomik kaydolur.
+  `http/images.js` girdi doğrular, Mongo adaptörü base64/Buffer eşlemesini yapar.
+- Alternatif: Harici URL veya dosya/object storage. URL dosya yüklemeyi sağlamaz;
+  ayrı depolamada kayıt ve dosya yaşam döngüsü ayrıca yönetilmelidir.
+- Bedel/sınır: Base64 JSON aktarımında yaklaşık üçte bir ek boyut; çok sayıda/büyük görsel
+  için uygun değildir. O ihtiyaçta depolama adaptörü ve veri göçü ayrıca önerilir.
+- Okuma: Binary alan varsayılan sorgulardan hariçtir. Liste/detay JSON'unda yalnız imageUrl
+  vardır. Ayrı image ucu aktif etkinliklerde public, kapalı etkinliklerde admin erişimlidir.
+- Uyumluluk: Eski kayıtlarda image gerekmez; mevcut kategori çizimi fallback olur.
+  Düzenlemede image alanı yoksa korunur, null ise kaldırılır. Veritabanı sıfırlanmaz.
 
 ## Araç sınırları
 
