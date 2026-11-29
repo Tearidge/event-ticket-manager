@@ -81,6 +81,11 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 
 ## Doğrulama
 
+Koltuklu akışı denemek için Yönetim → Etkinlik oluştur → kategori seç → Katılım biçimi:
+Koltuklu adımlarını izleyin. Her bloğun fiyatını girin; etkinlik detayında blok/koltuk
+seçip 5 dakika tutun ve rezervasyonu tamamlayın. Spor şablonunda A Blok 1000 TL,
+J Blok 500 TL gibi farklı fiyatlar verilebilir. Şablonlar gerçek mekân planı değildir.
+
 ```sh
 npm run test:unit
 npm run test:integration

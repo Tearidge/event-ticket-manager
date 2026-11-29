@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { createSystem } from '../server/src/composition/create-system.js';
 import { passwords } from '../server/src/infrastructure/auth/passwords.js';
 import { localDateTime } from '../client/src/lib/format.js';
+import { seedTemplates } from '../server/src/infrastructure/mongo/template-fixtures.js';
 if (existsSync('.env')) process.loadEnvFile('.env');
 let system, event, user;
 const password = 'e2e-fixture-password-only';
@@ -17,6 +18,7 @@ test.beforeAll(async () => {
 });
 test.beforeEach(async () => {
   for (const model of Object.values(system.models)) await model.deleteMany({});
+  await seedTemplates(system.repositories.templates);
   const passwordHash = await passwords.hash(password);
   for (const role of ['admin', 'user']) {
     const saved = await system.repositories.users.create({ name: role === 'admin' ? 'Test Yönetici' : 'Test Kullanıcı', email: email(role), passwordHash, role });
@@ -52,7 +54,7 @@ test('arama, sol/mobil filtre ve boş durum', async ({ page }, testInfo) => {
 test('giriş, rezervasyon, iptal ve kalıcı bildirim', async ({ page }) => {
   await login(page);
   await page.getByRole('heading', { name: 'Mimari buluşması' }).click();
-  await page.getByLabel('Bilet adedi', { exact: true }).selectOption('2');
+  await page.getByLabel('Bilet adedi', { exact: true }).fill('2');
   await page.getByRole('button', { name: 'Rezervasyon yap', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Rezervasyonun oluşturuldu' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mimari buluşması' })).toBeVisible();
@@ -144,4 +146,74 @@ test('aktif rezervasyonsuz iptal gerekçe istemez; arada rezervasyon gelirse ger
   await page.getByRole('dialog').getByLabel('Gerekçe', { exact: true }).fill('Program değişikliği');
   await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği iptal et', exact: true }).click();
   await expect(raceCard.getByText('İptal edildi', { exact: true })).toBeVisible();
+});
+test('spor şablonu, blok fiyatları, 5 dakika tutma, yenileme ve farklı bloklardan rezervasyon', async ({ page }, testInfo) => {
+  await login(page, 'admin');
+  await page.goto('/yonetim/etkinlikler/yeni');
+  await page.getByLabel('Başlık', { exact: true }).fill('Bloklu spor buluşması');
+  await page.getByLabel('Kategori', { exact: true }).selectOption('Spor');
+  await page.getByLabel('Tarih ve saat', { exact: true }).fill(localDateTime(new Date(Date.now() + 14 * 86400000)));
+  await page.getByLabel('Mekân', { exact: true }).fill('Demo Spor Alanı');
+  await page.getByLabel('Açıklama', { exact: true }).fill('Koltuk seçimi ve blok fiyatlandırmasıyla örnek bir spor etkinliği.');
+  await page.getByLabel('Katılım biçimi', { exact: true }).selectOption('assigned');
+  await expect(page.getByText('10 blok · 500 koltuk.', { exact: false })).toBeVisible();
+  for (const block of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']) {
+    await page.getByLabel(`${block} Blok fiyatı (TL)`, { exact: true }).fill(block === 'J' ? '500' : '1000');
+  }
+  await page.getByLabel('A Blok bilet açıklaması', { exact: true }).fill('Ön tribün açıklaması');
+  await page.getByLabel('J Blok bilet açıklaması', { exact: true }).fill('Arka tribün açıklaması');
+  await page.getByRole('button', { name: 'Etkinliği oluştur', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Bloklu spor buluşması', exact: true })).toBeVisible();
+  const assigned = await system.models.Event.findOne({ title: 'Bloklu spor buluşması' });
+  await page.getByRole('button', { name: 'Çıkış', exact: true }).click();
+  await login(page); await page.goto(`/etkinlikler/${assigned.id}`);
+  await expect(page.getByRole('heading', { name: 'Bloklar ve koltuklar' })).toBeVisible();
+  for (let number = 1; number <= 6; number++) {
+    await page.getByRole('button', { name: `A Blok, sıra 1, koltuk ${number}, müsait`, exact: true }).click();
+  }
+  await page.getByLabel('Blok seç', { exact: true }).selectOption('J');
+  await page.getByRole('button', { name: 'J Blok, sıra 1, koltuk 1, müsait', exact: true }).click();
+  await expect(page.locator('.booking-total strong')).toContainText('6.500,00');
+  await page.getByRole('button', { name: 'Koltukları 5 dakika tut', exact: true }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  const before = await system.repositories.holds.current(user.id, assigned.id);
+  await page.reload();
+  await expect(page.getByRole('timer')).toBeVisible();
+  expect((await system.repositories.holds.current(user.id, assigned.id)).expiresAt).toEqual(before.expiresAt);
+  await page.screenshot({ path: `test-results/seating-${testInfo.project.name}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Rezervasyonun oluşturuldu' })).toBeVisible();
+  await expect(page.locator('.reserved-seat-list li')).toHaveCount(7);
+  await expect(page.getByText('Ön tribün açıklaması', { exact: true })).toBeVisible();
+  await expect(page.getByText('Arka tribün açıklaması', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Rezervasyonu iptal et', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Rezervasyonu iptal et', exact: true }).click();
+  await expect(page.getByText('İptal edildi', { exact: true })).toBeVisible();
+  expect(await system.models.SeatAllocation.countDocuments({ eventId: assigned.id })).toBe(0);
+});
+test('koltuk seçimsiz etkinlikte ikiden çok bilet seçeneği, açıklama ve beşten fazla bilet', async ({ page }) => {
+  await login(page, 'admin'); await page.goto('/yonetim/etkinlikler/yeni');
+  await page.getByLabel('Başlık', { exact: true }).fill('Serbest katılım buluşması');
+  await page.getByLabel('Tarih ve saat', { exact: true }).fill(localDateTime(new Date(Date.now() + 14 * 86400000)));
+  await page.getByLabel('Mekân', { exact: true }).fill('Demo Alan');
+  await page.getByLabel('Açıklama', { exact: true }).fill('Koltuk seçimsiz serbest katılım etkinliği açıklaması.');
+  await page.getByLabel('Fiyat (TL)', { exact: true }).fill('100');
+  await page.getByLabel('Bilet açıklaması', { exact: true }).fill('Numarasız giriş ve etkinlik katılımı.');
+  for (let i = 2; i <= 3; i++) {
+    await page.getByRole('button', { name: 'Bilet seçeneği ekle', exact: true }).click();
+    const fieldset = page.getByRole('group', { name: `Bilet seçeneği ${i}`, exact: true });
+    await fieldset.getByLabel('Bilet adı', { exact: true }).fill('Seçenek ' + i);
+    await fieldset.getByLabel('Fiyat (TL)', { exact: true }).fill('200');
+  }
+  await page.getByRole('button', { name: 'Etkinliği oluştur', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Serbest katılım buluşması', exact: true })).toBeVisible();
+  const saved = await system.models.Event.findOne({ title: 'Serbest katılım buluşması' });
+  expect(saved.ticketTypes).toHaveLength(3);
+  await page.getByRole('button', { name: 'Çıkış', exact: true }).click();
+  await login(page); await page.goto(`/etkinlikler/${saved.id}`);
+  await expect(page.getByText('Numarasız giriş ve etkinlik katılımı.', { exact: true })).toBeVisible();
+  await page.getByLabel('Bilet adedi', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Rezervasyon yap', exact: true }).click();
+  await expect(page.getByText('8 bilet', { exact: true })).toBeVisible();
 });

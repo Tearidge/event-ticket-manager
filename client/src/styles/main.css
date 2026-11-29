@@ -475,6 +475,7 @@ input[type=radio] {
   background:var(--primary-light);
   color:var(--primary)
 }
+.event-cover.sports { background:var(--palette-aqua); color:var(--primary-dark) }
 .cover-caption {
   position:absolute;
   bottom:15px;
@@ -1506,4 +1507,53 @@ tr:last-child td {
 input::placeholder,textarea::placeholder { color:var(--muted); opacity:1 }
 .search-bar .search-submit { min-height:44px; padding-inline:26px; box-shadow:0 2px 6px #00000026 }
 .site-header nav:empty { display:none }
+.assigned-detail { grid-template-columns:1fr }
+.assigned-detail .event-cover { max-height:280px }
+.seated-booking-layout { display:grid; grid-template-columns:minmax(0,1fr) 350px; gap:28px; align-items:start }
+.seat-selector { padding:28px; min-width:0 }
+.block-overview { display:block; width:100%; max-height:470px; margin:20px 0 28px; overflow:visible }
+.focal-area { fill:var(--primary-light); stroke:var(--control-line); stroke-width:1 }
+.focal-label { fill:var(--primary-dark); font-size:16px; font-weight:650; letter-spacing:2px }
+.plan-block rect { fill:var(--canvas); stroke:var(--control-line); stroke-width:1.5 }
+.plan-block text { fill:var(--ink); font-size:16px; font-weight:650; pointer-events:none }
+.plan-block .block-price { font-size:14px; font-weight:500 }
+.plan-block .block-available { font-size:12px; font-weight:400 }
+.plan-block.interactive { cursor:pointer; outline:none }
+.plan-block.interactive:hover rect { fill:var(--primary-light); stroke:var(--primary) }
+.plan-block.chosen rect { fill:var(--palette-aqua); stroke:var(--primary-dark); stroke-width:2.5 }
+.plan-block:focus-visible rect { stroke:var(--primary-dark); stroke-width:4; stroke-dasharray:5 3 }
+.seat-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:20px 0 }
+.seat-section-heading h3,.seat-section-heading p { margin-bottom:4px }
+.seat-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:.8125rem; margin:20px 0 }
+.seat-legend>span { display:flex; align-items:center; gap:7px }
+.legend-seat { width:17px; height:17px; border:1px solid var(--control-line); border-radius:4px; display:inline-block }
+.legend-seat.available { background:var(--surface) }
+.legend-seat.selected { background:var(--primary) }
+.legend-seat.held { background:#f6d899 }
+.legend-seat.reserved { background:#c4cbcb }
+.seat-grid-scroll { overflow-x:auto; padding:16px 4px; border-block:1px solid var(--line); max-width:100% }
+.seat-direction { text-align:center; color:var(--muted); font-size:.75rem; letter-spacing:1.5px; margin-bottom:18px }
+.seat-row { display:flex; gap:6px; width:max-content; min-width:100%; justify-content:center; margin-bottom:8px }
+.row-number { width:28px; flex-shrink:0; text-align:center; align-self:center; color:var(--muted); font-size:.875rem }
+.seat-button { width:40px; min-width:40px; height:40px; border:1px solid var(--control-line); background:var(--surface); color:var(--ink); border-radius:6px 6px 10px 10px; font-size:.875rem; font-weight:600 }
+.seat-button:hover:not(:disabled),.seat-button.mine { background:var(--primary-light); border-color:var(--primary) }
+.seat-button.selected { background:var(--primary); color:var(--surface); border-color:var(--primary-dark) }
+.seat-button.held { background:#f6d899; color:#6e5118; opacity:1 }
+.seat-button.reserved { background:#d9dede; color:#515b5b; opacity:1 }
+.selected-seat-list,.reserved-seat-list { padding-left:20px; max-height:230px; overflow-y:auto; font-size:.875rem }
+.selected-seat-list li,.reserved-seat-list li { margin-bottom:8px }
+.price-lines>div { display:flex; justify-content:space-between; gap:10px; font-size:.875rem; margin-bottom:10px }
+.hold-timer { padding:16px; border:1px solid var(--primary); background:var(--primary-light); border-radius:8px; margin:20px 0 }
+.hold-timer span,.hold-timer small { display:block; font-size:.8125rem }
+.hold-timer strong { display:block; font-size:2rem; font-variant-numeric:tabular-nums; margin:4px 0 }
+.release-hold { margin-top:12px }
+.ticket-description { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65 }
+.ticket-option .ticket-description { font-size:.8125rem; margin-top:6px }
+.reservation-lines { margin-top:20px; font-size:.875rem }
+.reservation-lines>div { border-top:1px solid var(--line); padding-top:12px; margin-top:12px }
+.reservation-lines p { margin:6px 0; color:var(--muted); white-space:pre-wrap }
+.block-pricing-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.block-pricing-grid .ticket-form { margin:0; min-width:0 }
+@media(max-width:900px) { .seated-booking-layout { grid-template-columns:1fr } .seat-summary { position:static } }
+@media(max-width:600px) { .seat-selector { padding:20px } .block-pricing-grid { grid-template-columns:1fr } .seat-section-heading { align-items:flex-start; flex-direction:column } .block-overview { margin-inline:0 } }
 @media(max-width:760px) { .site-header:has(nav:empty) .nav-inner { min-height:78px } }

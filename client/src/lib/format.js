@@ -1,4 +1,4 @@
-export const categories = ['Müzik', 'Teknoloji', 'Sanat', 'Sahne', 'Atölye'];
+export { categories } from '../../../shared/seating.js';
 export const money = amount => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2 }).format(amount / 100);
 export const dateTime = value => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Istanbul' }).format(new Date(value));
 export const shortDate = value => new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' }).format(new Date(value));
