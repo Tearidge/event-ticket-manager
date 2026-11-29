@@ -139,6 +139,9 @@ strong {
   color:var(--danger)
 }
 .site-header {
+  position:sticky;
+  top:0;
+  z-index:20;
   border-bottom:1px solid var(--line);
   background:#fff
 }
@@ -764,7 +767,7 @@ select {
 .booking-panel {
   padding:27px;
   position:sticky;
-  top:24px
+  top:88px
 }
 .booking-panel h2 {
   font-size:1.5rem;
@@ -1155,7 +1158,7 @@ tr:last-child td {
   position:absolute;
   top:-100px;
   left:20px;
-  z-index:10;
+  z-index:30;
   background:var(--surface);
   padding:12px
 }

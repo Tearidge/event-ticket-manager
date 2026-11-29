@@ -83,7 +83,9 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 - Etkinlik başına tek JPEG/PNG/WebP görseli (en fazla 2 MB); admin formunda yükleme,
   önizleme, değiştirme/kaldırma; kart ve detayda gösterim. MongoDB'de atomik kayıt; ek paket yok.
 - `ibe-main/RenkPaleti.txt` referansı: #229799 / #424242 / #48CFCB / #F5F5F5;
-  açık gri zemin, beyaz kartlar ve beyaz, ince üst gezinme (masaüstü 64 px); turkuaz vurgu, hafif kart gölgeleri;
+  açık gri zemin, beyaz kartlar ve beyaz, ince üst gezinme (masaüstü 64 px);
+  üst bar masaüstü ve mobilde sayfa kaydırılırken ekranın üstünde görünür kalır;
+  turkuaz vurgu, hafif kart gölgeleri;
   dolgulu arama kontrolleri. Keşfet bağlantısı kaldırıldı; logo ana sayfaya döner.
 - Para alınmış kabul edilir. Gerçek ödeme, iade işlemi veya iade takibi yoktur.
   İptalde kaydedilmiş tutarın iade edileceği bildirilir.
