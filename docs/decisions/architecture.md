@@ -119,8 +119,8 @@ Loading, empty, error, success, sold-out durumları; durum adı ve renk birlikte
 
 Palet kaynağı: kullanıcının `ibe-main/RenkPaleti.txt` dosyası: #229799, #424242,
 #48CFCB, #F5F5F5. Açık gri zemin/beyaz kart ayrımı referansın style.css yapısıyla uyumludur.
-Turkuaz düğmeler, aqua hover/vurgu ve koyu gri gezinme kullanılır. Okunabilirlik için
-metin/odak renklerinde turkuazın koyu tonları, koyu gezinmede açık metin kullanılır;
+Turkuaz düğmeler, aqua hover/vurgu ve beyaz, ince üst gezinme kullanılır (masaüstü 64 px,
+mobil ana sıra 60 px). Okunabilirlik için koyu metin ve turkuazın koyu odak tonları kullanılır;
 kartlar zeminden ayrılır ve hafif gölgelidir. Yerel form kontrolleri açık temadadır.
 Üst gezinmede Keşfet bağlantısı yoktur; logo ana sayfaya döner. Arama kutusu ve Ara düğmesi
 dolgu ve kenarlıklarıyla ayrı kontroller olarak görünür.

@@ -139,16 +139,12 @@ strong {
   color:var(--danger)
 }
 .site-header {
-  --ink:var(--palette-gray);
-  --muted:#d6e0e0;
-  --primary:var(--palette-aqua);
-  --line:#606969;
   border-bottom:1px solid var(--line);
-  background:var(--palette-charcoal)
+  background:#fff
 }
 .nav-inner {
   max-width:1240px;
-  min-height:88px;
+  min-height:64px;
   margin:auto;
   display:flex;
   align-items:center;
@@ -168,6 +164,7 @@ strong {
 .brand-period {
   color:var(--primary)
 }
+.site-header .brand { font-size:1.625rem }
 .brand-mark {
   display:flex;
   gap:3px;
@@ -1207,9 +1204,9 @@ tr:last-child td {
     padding:0 20px
   }
   .nav-inner {
-    padding:16px 20px;
-    gap:18px;
-    min-height:78px;
+    padding:10px 20px;
+    gap:12px;
+    min-height:60px;
     flex-wrap:wrap
   }
   .brand {
@@ -1230,7 +1227,7 @@ tr:last-child td {
     width:100%;
     gap:25px;
     border-top:1px solid var(--line);
-    padding-top:12px
+    padding-top:8px
   }
   .site-header nav a {
     padding-bottom:7px;
@@ -1556,4 +1553,4 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1 }
 .block-pricing-grid .ticket-form { margin:0; min-width:0 }
 @media(max-width:900px) { .seated-booking-layout { grid-template-columns:1fr } .seat-summary { position:static } }
 @media(max-width:600px) { .seat-selector { padding:20px } .block-pricing-grid { grid-template-columns:1fr } .seat-section-heading { align-items:flex-start; flex-direction:column } .block-overview { margin-inline:0 } }
-@media(max-width:760px) { .site-header:has(nav:empty) .nav-inner { min-height:78px } }
+@media(max-width:760px) { .site-header:has(nav:empty) .nav-inner { min-height:60px } }
