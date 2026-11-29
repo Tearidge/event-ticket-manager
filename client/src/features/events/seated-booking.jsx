@@ -84,7 +84,14 @@ export function SeatedBooking({ event }) {
     await refresh();
   });
   const confirm = () => act(async () => {
-    await api('/reservations', { method: 'POST', key: key.current, body: { eventId: event.id, holdId: hold.id } });
+    try {
+      await api('/reservations', { method: 'POST', key: key.current, body: { eventId: event.id, holdId: hold.id, holdRevision: hold.revision } });
+    } catch (err) {
+      if (err.code === 'HOLD_CHANGED') {
+        await refresh(); setSelected([]); key.current = crypto.randomUUID();
+      }
+      throw err;
+    }
     navigate('/rezervasyonlarim', { state: { success: 'Rezervasyonun oluşturuldu. Koltukların hazır.' } });
   });
   return <section className="seated-booking-layout" aria-label="Koltuk seçimi">

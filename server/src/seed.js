@@ -1,10 +1,12 @@
 import { createSystem } from './composition/create-system.js';
 import { passwords } from './infrastructure/auth/passwords.js';
 import { seedTemplates } from './infrastructure/mongo/template-fixtures.js';
+import { seedAssignedDemo } from './infrastructure/mongo/demo-event.js';
 
 const system = await createSystem(process.env.MONGODB_URI);
 try {
   await seedTemplates(system.repositories.templates);
+  let admin;
   for (const [prefix, role, name] of [['ADMIN', 'admin', 'Demo Yönetici'], ['USER', 'user', 'Demo Kullanıcı']]) {
     const email = process.env[`SEED_${prefix}_EMAIL`]?.toLowerCase();
     const password = process.env[`SEED_${prefix}_PASSWORD`];
@@ -13,7 +15,8 @@ try {
     }
     const existing = await system.repositories.users.findByEmail(email);
     if (existing && existing.role !== role) throw new Error('Seed e-postası farklı bir rolde kayıtlı; otomatik rol değişikliği yapılmadı.');
-    if (!existing) await system.repositories.users.create({ email, name, role, passwordHash: await passwords.hash(password) });
+    const account = existing ?? await system.repositories.users.create({ email, name, role, passwordHash: await passwords.hash(password) });
+    if (role === 'admin') admin = account;
   }
   const fixtures = [
     ['Şehrin ritmi: caz gecesi', 'Müzik', 'İstanbul · Salon İKSV', 'Şehrin sesine kısa bir ara. Akustik tınılar ve doğaçlamalarla dolu bir caz buluşmasında yerinizi alın.', 65000],
@@ -32,5 +35,6 @@ try {
     await system.repositories.events.create({ title, category, location, description, startsAt,
       ticketTypes: [{ name: 'Genel giriş', priceMinor, capacity: 80 }, { name: 'Destek bileti', priceMinor: priceMinor + 20000, capacity: 20 }] });
   }
-  console.log('Örnek veriler hazır. Hesaplar .env içindeki seed bilgileriyle kullanılabilir. Mevcut kayıtlar değiştirilmedi.');
+  await seedAssignedDemo(system, admin);
+  console.log('Örnek veriler ve koltuklu demo hazır. Hesaplar .env içindeki seed bilgileriyle kullanılabilir. Mevcut kayıtlar değiştirilmedi.');
 } finally { await system.close(); }

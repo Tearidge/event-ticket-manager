@@ -2,7 +2,8 @@
 
 ## Kullanım
 
-1. `npm run seed` altı örnek yerleşim şablonunu ekler; mevcut hesap/etkinlikleri değiştirmez.
+1. `npm run seed` altı yerleşim ve **Demo: Bloklu spor buluşması** etkinliğini ekler;
+   mevcut hesap/etkinlikleri değiştirmez. Demo A Blok 1000 TL, J Blok 500 TL, diğer bloklar 750 TL'dir.
 2. Admin etkinlik formunda kategori ve **Koltuklu** katılım biçimini seçer.
 3. Mekâna uygun şablon tüm yerleşimler arasından seçilir; her bloğa TL fiyatı ve bilet açıklaması girilir.
 4. Kullanıcı blok planı veya Blok seç alanıyla bölüme geçer, istediği koltukları seçer.
@@ -39,10 +40,10 @@ Serbest çizim editörü, gerçek stadyum veri entegrasyonu ve 3D kapsam dışı
 - `Event`: bookingMode (`quantity`/`assigned`), seatingPlan kopyası ve ticketTypes.
   Koltuklu modelde ticketTypes her bloğun fiyat/açıklama/kapasite/satılan adet kaydıdır;
   kapasite bloktaki koltuk sayısından hesaplanır. İstemci keyfi kapasite gönderemez.
-- `SeatHold`: kullanıcı/etkinlik, koltuklar, fiyat kalemleri, expiresAt ve durum.
+- `SeatHold`: kullanıcı/etkinlik, koltuklar, fiyat kalemleri, expiresAt, revision ve durum.
 - `SeatAllocation`: etkinlik+koltuk benzersiz; held veya reserved. Kullanıcı ve tutma/
   rezervasyon bağlantısı yalnız backend'de tutulur, genel müsaitlik API'sine sızmaz.
-- `Reservation`: koltuklar, lineItems, tutma kimliği ve fiyat/açıklama snapshot'ları.
+- `Reservation`: koltuklar, lineItems, holdId/holdRevision ve fiyat/açıklama snapshot'ları.
 
 Eski etkinlikler quantity olarak okunur; eski rezervasyonlarda lineItems yoksa önceki
 ticketTypeId/quantity üzerinden iptal edilir. Geçmiş kayıtlar silinmez veya yeniden fiyatlanmaz.
@@ -61,6 +62,13 @@ ticketTypeId/quantity üzerinden iptal edilir. Geçmiş kayıtlar silinmez veya 
 - Kesinleştirme: tutma sahipliği/süre, blok sayımları, rezervasyon, tahsis ve tutma durumu
   tek transaction'dadır. Herhangi bir hata hepsini geri alır. Harici yan etki yoktur.
 - Rezervasyon request key koruması sürer; aynı hold ikinci kez satılamaz.
+- Revision 0'dan başlar ve seçim değiştikçe artar; aynı seçim/sıralama değişikliği artırmaz.
+  Kesinleştirme beklenen holdRevision'ı transaction içinde kontrol eder. A1 tutma → diğer
+  sekmede A2 → eski onay, 409 HOLD_CHANGED döndürür; A2 satılmaz. A1'e geri dönmek de
+  eski revision'ı geçerli kılmaz. Başarısız tutma tüm değişiklikleri ve revision artışını geri alır.
+  İstemci hata sonrası güncel tutmayı okur, seçimi temizler ve yeni açık onay gerektirir.
+  Eski sürümsüz tutma 0 kabul edilir; geçmiş rezervasyonlar korunur. Önceden üretilmiş
+  sürümsüz kesinleştirme istekleri kabul edilmez; sayfa yenilenmelidir.
 - Kullanıcı iptalinde koltuklar ve blok sayımları bir kez iade edilir. Etkinlik iptali
   aktif tutmaları kapatır, tahsisleri kaldırır, satışları iptal edip iade bildirimi oluşturur.
 - Yalnız tutma bulunan ve rezervasyon geçmişi olmayan etkinlik silinince tutmalar da kapatılır.

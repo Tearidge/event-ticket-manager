@@ -4,7 +4,7 @@ import { assertActiveFuture, fail, requireUser } from './errors.js';
 export function createReservationService({ runInTransaction, reservations, calculatePrice, clock }) {
   const sameRequest = (prior, input) => {
     const matches = prior.eventId === input.eventId && (input.holdId
-      ? prior.holdId === input.holdId
+      ? prior.holdId === input.holdId && prior.holdRevision === input.holdRevision
       : !prior.holdId && prior.ticketTypeId === input.ticketTypeId && prior.quantity === input.quantity);
     if (!matches) fail('IDEMPOTENCY_CONFLICT', 'Bu istek anahtarı farklı bir rezervasyon için kullanılmış.', 409);
     return prior;
@@ -12,6 +12,9 @@ export function createReservationService({ runInTransaction, reservations, calcu
   return {
     async create(actor, input, key) {
       requireUser(actor);
+      if (input.holdId && (!Number.isSafeInteger(input.holdRevision) || input.holdRevision < 0)) {
+        fail('INVALID_HOLD_REVISION', 'Geçerli bir koltuk tutma sürümü gerekiyor. Seçiminizi yenileyin.');
+      }
       if (typeof key !== 'string' || !/^[a-zA-Z0-9-]{16,80}$/.test(key)) {
         fail('INVALID_IDEMPOTENCY_KEY', 'Geçerli bir rezervasyon istek anahtarı gerekiyor.');
       }
@@ -37,12 +40,15 @@ export function createReservationService({ runInTransaction, reservations, calcu
             if (hold.status !== 'active' || new Date(hold.expiresAt) <= now) {
               fail('HOLD_EXPIRED', 'Koltuk tutma süresi doldu veya tutma kapandı. Yeniden seçim yapın.', 409);
             }
+            if ((hold.revision ?? 0) !== input.holdRevision) {
+              fail('HOLD_CHANGED', 'Koltuk seçimi başka bir sekmede değişti. Seçiminizi yeniden kontrol edin.', 409);
+            }
             for (const line of hold.lineItems) {
               if (!await repos.events.allocate(event.id, line.ticketTypeId, line.quantity, now)) {
                 fail('SEAT_UNAVAILABLE', 'Seçilen blokta yeterli kontenjan yok.', 409);
               }
             }
-            const reservation = await repos.reservations.create({ ...base, bookingMode: 'assigned', holdId: hold.id,
+            const reservation = await repos.reservations.create({ ...base, bookingMode: 'assigned', holdId: hold.id, holdRevision: input.holdRevision,
               seats: hold.seats, lineItems: hold.lineItems, quantity: hold.seats.length,
               ticketName: hold.lineItems.map(line => line.name).join(', '),
               subtotalMinor: hold.subtotalMinor, discountMinor: hold.discountMinor,

@@ -1,0 +1,16 @@
+import { fail, requireUser } from './errors.js';
+
+export function createNotificationService({ notifications }) {
+  return {
+    list(actor, page = 1) {
+      requireUser(actor);
+      return notifications.list(actor.id, page);
+    },
+    async markRead(actor, id) {
+      requireUser(actor);
+      const notification = await notifications.markRead(id, actor.id);
+      if (!notification) fail('NOT_FOUND', 'Bildirim bulunamadı.', 404);
+      return notification;
+    },
+  };
+}

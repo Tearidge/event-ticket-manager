@@ -6,6 +6,7 @@ import { createApp } from '../../src/http/app.js';
 import { passwords } from '../../src/infrastructure/auth/passwords.js';
 import { seedTemplates } from '../../src/infrastructure/mongo/template-fixtures.js';
 import { seatsForPlan } from '../../../shared/seating.js';
+import { seedAssignedDemo } from '../../src/infrastructure/mongo/demo-event.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 if (uri && !/^event_ticket_manager_test(?:_|$)/.test(new URL(uri).pathname.slice(1))) throw new Error('Güvenli test DB adı gerekiyor.');
@@ -14,7 +15,7 @@ const password = 'seating-test-password';
 let system, app, admin, user, other, now;
 const send = (client, method, path, body = {}) => client.agent[method](path).set('Origin', origin).set('x-csrf-token', client.csrf).send(body);
 const hold = (client, event, seatIds) => send(client, 'put', `/api/events/${event.id}/hold`, { seatIds });
-const confirm = (client, event, holdId, key = randomUUID()) => send(client, 'post', '/api/reservations', { eventId: event.id, holdId }).set('idempotency-key', key);
+const confirm = (client, event, holdId, key = randomUUID(), holdRevision = 0) => send(client, 'post', '/api/reservations', { eventId: event.id, holdId, holdRevision }).set('idempotency-key', key);
 const base = () => ({ title: 'Bloklu etkinlik', description: 'Blok fiyatları ve koltuk seçimlerini doğrulayan örnek etkinlik.', category: 'Spor', location: 'Demo Spor Alanı', startsAt: new Date(now.getTime() + 86400000).toISOString() });
 async function login(email) {
   const agent = request.agent(app);
@@ -48,6 +49,63 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     admin = await login('seat-admin@example.test'); user = await login('seat-user@example.test'); other = await login('seat-other@example.test');
   });
   afterAll(async () => { await system?.close(); });
+
+  it('iki sekmede değişen tutma eski revision ile kesinleşmez; hiçbir yanlış koltuk satılmaz', async () => {
+    const { event } = await assigned();
+    const first = await system.seating.hold(user.user, event.id, ['A-R1-S1']);
+    const second = await system.seating.hold(user.user, event.id, ['A-R1-S2']);
+    expect(second.id).toBe(first.id);
+    expect(second.revision).toBe(first.revision + 1);
+    expect(second.expiresAt).toEqual(first.expiresAt);
+    const key = randomUUID();
+    const stale = { eventId: event.id, holdId: first.id, holdRevision: first.revision };
+    await expect(system.reservations.create(user.user, stale, key)).rejects.toMatchObject({ code: 'HOLD_CHANGED', status: 409 });
+    expect((await confirm(user, event, first.id, key, first.revision)).body.error.code).toBe('HOLD_CHANGED');
+    expect(await system.models.Reservation.countDocuments()).toBe(0);
+    expect(await system.models.SeatAllocation.countDocuments({ status: 'reserved' })).toBe(0);
+    expect((await system.repositories.events.get(event.id)).ticketTypes.every(t => t.reserved === 0)).toBe(true);
+    expect((await system.repositories.holds.get(first.id)).status).toBe('active');
+    const result = await confirm(user, event, second.id, key, second.revision);
+    expect(result.status).toBe(201);
+    expect(result.body.seats.map(s => s.id)).toEqual(['A-R1-S2']);
+    expect((await confirm(user, event, second.id, key, second.revision)).body.id).toBe(result.body.id);
+    expect((await confirm(user, event, first.id, key, first.revision)).body.error.code).toBe('IDEMPOTENCY_CONFLICT');
+  });
+  it('aynı seçim revision artırmaz; A1 → A2 → A1 eski onayı geçerli kılmaz; sürümsüz istek reddedilir', async () => {
+    const { event } = await assigned();
+    const first = (await hold(user, event, ['A-R1-S1'])).body;
+    await system.models.SeatHold.collection.updateOne({ _id: new system.models.SeatHold.base.Types.ObjectId(first.id) }, { $unset: { revision: '' } });
+    expect((await user.agent.get(`/api/events/${event.id}/seats`)).body.hold.revision).toBe(0);
+    expect((await hold(user, event, ['A-R1-S1'])).body.revision).toBe(first.revision);
+    await hold(user, event, ['A-R1-S2']);
+    const back = (await hold(user, event, ['A-R1-S1'])).body;
+    expect(back.revision).toBe(first.revision + 2);
+    expect((await confirm(user, event, first.id)).body.error.code).toBe('HOLD_CHANGED');
+    for (const extra of [{}, { holdRevision: -1 }, { holdRevision: 0.5 }, { holdRevision: '0' }]) {
+      expect((await send(user, 'post', '/api/reservations', { eventId: event.id, holdId: first.id, ...extra }).set('idempotency-key', randomUUID())).status).toBe(400);
+    }
+    expect(await system.models.Reservation.countDocuments()).toBe(0);
+  });
+  it('seçim güncellemesiyle yarışan kesinleştirme yalnız onaylanan koltuğu satabilir', async () => {
+    const { event } = await assigned();
+    const first = (await hold(user, event, ['A-R1-S1'])).body;
+    const [changed, confirmed] = await Promise.all([hold(user, event, ['A-R1-S2']), confirm(user, event, first.id)]);
+    expect(changed.status).toBe(200);
+    if (confirmed.status === 201) expect(confirmed.body.seats.map(s => s.id)).toEqual(['A-R1-S1']);
+    else expect(confirmed.body.error.code).toBe('HOLD_CHANGED');
+    expect(await system.models.SeatAllocation.countDocuments({ seatId: 'A-R1-S2', status: 'reserved' })).toBe(0);
+  });
+  it('seed hazır koltuklu demo ve blok fiyatları ekler; tekrarı düzenlenmiş kaydı değiştirmez', async () => {
+    const saved = await seedAssignedDemo(system, admin.user, now);
+    expect(saved.bookingMode).toBe('assigned');
+    expect(saved.ticketTypes.find(t => t.blockId === 'A').priceMinor).toBe(100000);
+    expect(saved.ticketTypes.find(t => t.blockId === 'J').priceMinor).toBe(50000);
+    expect(seatsForPlan(saved.seatingPlan)).toHaveLength(500);
+    await system.models.Event.updateOne({ _id: saved.id }, { $set: { description: 'Kullanıcının düzenlediği demo açıklaması.' } });
+    await seedAssignedDemo(system, admin.user, now);
+    expect(await system.models.Event.countDocuments()).toBe(1);
+    expect((await system.repositories.events.get(saved.id)).description).toBe('Kullanıcının düzenlediği demo açıklaması.');
+  });
 
   it('altı kategori şablonu doğru kapasiteyle eklenir; seed tekrarı kopyalamaz', async () => {
     await seedTemplates(system.repositories.templates);

@@ -10,9 +10,10 @@ göçü, testler ve alternatifler sunulur. Uygun olmayan soyutlama zorlanmaz; re
 - Eklendi: `services/seating.js`, şablon/tutma/tahsis repository yetenekleri, SVG blok
   planı ve koltuk seçimi. Rezervasyon servisi quantity ve assigned akışlarını açıkça ayırır.
 - Korundu: auth, sahiplik, hata zarfı, geçmiş, bildirim ve mevcut adetli rezervasyonlar.
-- Sözleşme: tutma `{seatIds}` → 5 dakika geçerli quote; kesinleştirme `{eventId,holdId}`.
+- Sözleşme: tutma `{seatIds}` → 5 dakika geçerli quote ve revision;
+  kesinleştirme `{eventId,holdId,holdRevision}`.
   Adetli `{eventId,ticketTypeId,quantity}` devam eder. Hatalar `INVALID_SELECTION`,
-  `SEAT_UNAVAILABLE`, `HOLD_EXPIRED`; kısmi tahsis yoktur.
+  `SEAT_UNAVAILABLE`, `HOLD_EXPIRED`, `HOLD_CHANGED`; kısmi tahsis yoktur.
 - Tutarlılık: unique etkinlik+koltuk, transaction ve etkinliğe ortak yazma; son adım
   hatasında rollback, süre dolunca temizlik beklemeden yeniden tahsis.
 - Gerçek testler: `server/tests/integration/seating.test.js`, `e2e/flows.spec.js`.
@@ -20,6 +21,11 @@ göçü, testler ve alternatifler sunulur. Uygun olmayan soyutlama zorlanmaz; re
   veya serbest yerleşim editörü istendiğinde yeniden etki analizi gerekir.
 
 ## Fiyatlandırma/indirim
+
+Rezervasyon türleri mevcut serviste quantity/assigned dallarıyla ayrılır. Üçüncü tür
+eklemek bu servisi ve doğrulamayı değiştirmeyi gerektirir; tür ekleme açısından OCP
+iddiası yoktur. Çalışan iki akış sırf desen kullanmak için stratejilere bölünmemiştir.
+OCP örneği aşağıdaki dışarıdan verilen fiyatlandırma fonksiyonudur.
 
 - Eklenecek/değişecek: fiyat fonksiyonu; yeni girdi varsa HTTP/form. Statik indirimde
   rezervasyon transaction/kontenjan/kayıt akışı korunur.

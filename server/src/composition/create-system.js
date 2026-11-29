@@ -7,6 +7,7 @@ import { createEventService } from '../services/events.js';
 import { createReservationService } from '../services/reservations.js';
 import { standardPrice } from '../services/pricing.js';
 import { createSeatingService } from '../services/seating.js';
+import { createNotificationService } from '../services/notifications.js';
 
 export async function createSystem(uri, { clock = () => new Date(), calculatePrice = standardPrice } = {}) {
   const connection = await mongoose.createConnection(uri, { serverSelectionTimeoutMS: 10000 }).asPromise();
@@ -21,6 +22,7 @@ export async function createSystem(uri, { clock = () => new Date(), calculatePri
       events: createEventService({ ...repositories, runInTransaction, clock }),
       reservations: createReservationService({ ...repositories, runInTransaction, calculatePrice, clock }),
       seating: createSeatingService({ ...repositories, runInTransaction, calculatePrice, clock }),
+      notifications: createNotificationService({ notifications: repositories.notifications }),
       close: () => connection.close(),
     };
   } catch (error) { await connection.close(); throw error; }

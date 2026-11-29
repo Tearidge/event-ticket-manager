@@ -46,7 +46,7 @@ export function createModels(connection) {
     ticketTypeId: String, eventTitle: String, startsAt: Date, location: String,
     ticketName: String, quantity: Number, unitPriceMinor: Number,
     bookingMode: { type: String, enum: ['quantity', 'assigned'], default: 'quantity' },
-    holdId: String, lineItems: [Schema.Types.Mixed], seats: [Schema.Types.Mixed],
+    holdId: String, holdRevision: Number, lineItems: [Schema.Types.Mixed], seats: [Schema.Types.Mixed],
     subtotalMinor: Number, discountMinor: Number, totalMinor: Number,
     currency: { type: String, default: 'TRY' },
     status: { type: String, enum: ['confirmed', 'cancelled'], default: 'confirmed' },
@@ -55,6 +55,7 @@ export function createModels(connection) {
   reservation.index({ userId: 1, requestKey: 1 }, { unique: true });
   reservation.index({ holdId: 1 }, { unique: true, partialFilterExpression: { holdId: { $type: 'string' } } });
   const hold = new Schema({
+    revision: { type: Number, default: 0, min: 0 },
     userId: { type: String, required: true }, eventId: { type: String, required: true },
     seatIds: [String], seats: [Schema.Types.Mixed], lineItems: [Schema.Types.Mixed],
     subtotalMinor: Number, discountMinor: Number, totalMinor: Number, currency: String,

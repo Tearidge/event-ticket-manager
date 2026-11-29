@@ -21,6 +21,8 @@ Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriy
 - `services/reservations.js`: rezervasyon iş akışı, sahiplik, fiyat ve iptal.
 - `services/events.js`: etkinlik yönetimi ve düzenleme kısıtları.
 - `services/seating.js`: koltuk seçimi, blok kalemleri, tutma sahipliği ve süresi.
+- `services/notifications.js`: bildirim listeleme, oturum/sahiplik sınırı ve bulunamadı davranışı;
+  HTTP yalnız girdi doğrular ve servisi çağırır. Repository okundu işlemini kullanıcı kimliğiyle sınırlar.
 - `shared/seating.js`: bloklardan koltuk üretimi; framework veya veritabanı içermez.
 - `infrastructure/mongo/repositories.js`: MongoDB sorguları ve transaction adaptörü.
 - `infrastructure/auth/passwords.js`: parola hash ve doğrulama.
@@ -31,6 +33,9 @@ Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriy
 `server/tests/unit/rules.test.js` indirimli bir fonksiyon vererek aynı rezervasyon
 akışının farklı fiyatla çalıştığını gösterir. `server/tests/unit/seating.test.js` aynı
 sözleşmeyi birden fazla blokla doğrular. Ödeme sağlayıcısı için bugün strateji yoktur.
+Rezervasyon türlerinin quantity/assigned ayrımı aynı serviste koşulludur; yeni tür eklemek
+servisi değiştirmeyi gerektirir. Tür genişletmede OCP iddiasında bulunulmaz; gerekli
+refaktör yeni türün iş kurallarıyla birlikte değerlendirilir.
 
 ### LSP
 

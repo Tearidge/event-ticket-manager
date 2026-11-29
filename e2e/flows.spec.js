@@ -5,6 +5,7 @@ import { createSystem } from '../server/src/composition/create-system.js';
 import { passwords } from '../server/src/infrastructure/auth/passwords.js';
 import { localDateTime } from '../client/src/lib/format.js';
 import { seedTemplates } from '../server/src/infrastructure/mongo/template-fixtures.js';
+import { seedAssignedDemo } from '../server/src/infrastructure/mongo/demo-event.js';
 if (existsSync('.env')) process.loadEnvFile('.env');
 let system, event, user;
 const password = 'e2e-fixture-password-only';
@@ -286,6 +287,31 @@ test('spor şablonu, blok fiyatları, 5 dakika tutma, yenileme ve farklı blokla
   await expect(page.getByText('İptal edildi', { exact: true })).toBeVisible();
   expect(await system.models.SeatAllocation.countDocuments({ eventId: assigned.id })).toBe(0);
 });
+test('başka sekmede değişen tutma eski ekrandan kesinleşmez; yeniden seçim gerekir', async ({ page }) => {
+  const administrator = await system.repositories.users.findByEmail(email('admin'));
+  const demo = await seedAssignedDemo(system, administrator);
+  await login(page);
+  await page.goto(`/etkinlikler/${demo.id}`);
+  await page.getByRole('button', { name: 'A Blok, sıra 1, koltuk 1, müsait', exact: true }).click();
+  await page.getByRole('button', { name: 'Koltukları 5 dakika tut', exact: true }).click();
+  await expect(page.getByRole('timer')).toBeVisible();
+  const first = await system.repositories.holds.current(user.id, demo.id);
+  await page.route('**/api/reservations', async route => {
+    expect(route.request().postDataJSON().holdRevision).toBe(first.revision);
+    await system.seating.hold(user, demo.id, ['A-R1-S2']);
+    await route.continue();
+  }, { times: 1 });
+  await page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Koltuk seçimi başka bir sekmede değişti');
+  expect(await system.models.Reservation.countDocuments()).toBe(0);
+  await expect(page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true })).toHaveCount(0);
+  await expect(page.locator('.selected-seat-list li')).toHaveCount(0);
+  await page.getByRole('button', { name: 'A Blok, sıra 1, koltuk 2, sende tutuluyor', exact: true }).click();
+  await page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Rezervasyonun oluşturuldu' })).toBeVisible();
+  await expect(page.locator('.reserved-seat-list li')).toHaveText(['A Blok · Sıra 1 · Koltuk 2']);
+});
+
 test('koltuk seçimsiz etkinlikte ikiden çok bilet seçeneği, açıklama ve beşten fazla bilet', async ({ page }) => {
   await login(page, 'admin'); await page.goto('/yonetim/etkinlikler/yeni');
   await page.getByLabel('Başlık', { exact: true }).fill('Serbest katılım buluşması');

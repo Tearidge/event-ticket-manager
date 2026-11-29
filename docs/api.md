@@ -124,7 +124,7 @@ iade sağlayıcısı ve iade durum takibi onaylanan MVP dışında tutulmuştur.
 | GET `/events/:id/seats` | Herkes | `{serverNow,hold,seats:[{id,status}]}` |
 | PUT `/events/:id/hold` | Giriş gerekli | `{seatIds:["A-R1-S1","J-R1-S1"]}` → tutma ve quote |
 | DELETE `/events/:id/hold` | Giriş gerekli | Yalnız kendi aktif tutmasını bırakır |
-| POST `/reservations` | Giriş gerekli | Koltuklu modelde `{eventId,holdId}`; request key zorunlu |
+| POST `/reservations` | Giriş gerekli | Koltuklu modelde `{eventId,holdId,holdRevision}`; request key zorunlu |
 
 Koltuklu etkinlik gövdesinde `bookingMode:'assigned'`, `templateId` ve
 `blockPrices:[{blockId,priceMinor,description}]` gönderilir; `ticketTypes` gönderilmez.
@@ -139,9 +139,20 @@ Tutma süresi sunucu saatine göre 5 dakika (en fazla etkinlik başlangıcına k
 Aynı kullanıcı/etkinliğin aktif seçimini güncellemek veya GET ile okumak süreyi uzatmaz.
 Müsaitlikte status: `reserved`, `held` veya `mine`; listelenmeyen koltuklar müsaittir.
 Sahip olunmayan tutmanın kimliği/kullanıcısı döndürülmez. hold yalnız kendi aktif tutmasıdır.
-Çıktıda seatIds/seats, lineItems, fiyat özeti, expiresAt ve serverNow bulunur.
+Çıktıda seatIds/seats, lineItems, fiyat özeti, expiresAt, revision ve serverNow bulunur.
+Revision başlangıçta 0'dır; seçim her değiştiğinde artar. Aynı seçimi tekrar tutmak
+revision'ı artırmaz. Kesinleştirmede kullanıcının gördüğü `revision`, `holdRevision`
+olarak gönderilmelidir; eksik/negatif/kesirli değerler 400 ile reddedilir. Transaction
+içinde sürüm uyuşmazsa `409 HOLD_CHANGED` döner, hiçbir rezervasyon/tahsis/kontenjan
+değişikliği yapılmaz. İstemci seçimi yenileyip tekrar onaylatmalıdır; otomatik tekrar yoktur.
+Idempotency eşleştirmesi holdId ve holdRevision'ı birlikte kullanır. Başarılı rezervasyon
+aynı anahtar ve sürümle tekrar alınabilir; farklı sürüm `IDEMPOTENCY_CONFLICT` üretir.
+Eski sürümsüz tutmalar 0 kabul edilir; eski açık istemciler yeni alan için yenilenmelidir.
+Bu değişiklikten önce kesinleştirilmiş, holdRevision içermeyen rezervasyonların geçmişi
+korunur; yeni sürümlü istekle eski anahtarı yeniden kullanmak 409 üretir. Sonuç geçmişten
+kontrol edilmelidir; istemci bu durumda otomatik yeni rezervasyon oluşturmaz.
 
 Hatalar: `INVALID_SELECTION`, `SEAT_UNAVAILABLE` (409), `HOLD_REQUIRED` (409),
-`HOLD_EXPIRED` (409), `INVALID_BLOCK_PRICES`, `EVENT_LOCKED` (409).
+`HOLD_EXPIRED` (409), `HOLD_CHANGED` (409), `INVALID_BLOCK_PRICES`, `EVENT_LOCKED` (409).
 Hata çoklu koltuk seçimini kısmen uygulamaz. Rezervasyon yanıtı lineItems ve seats
 snapshot'larını içerir. Ayrıntı: [Koltuk modeli ve tutarlılık](seating.md).

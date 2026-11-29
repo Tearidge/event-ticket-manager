@@ -42,7 +42,7 @@ export const eventSchema = z.object({
 });
 export const reservationSchema = z.union([
   z.object({ eventId: idSchema, ticketTypeId: idSchema, quantity: z.number().int().min(1).refine(Number.isSafeInteger) }).strict(),
-  z.object({ eventId: idSchema, holdId: idSchema }).strict(),
+  z.object({ eventId: idSchema, holdId: idSchema, holdRevision: z.number().int().min(0).refine(Number.isSafeInteger) }).strict(),
 ]);
 export const holdSchema = z.object({ seatIds: z.array(z.string().regex(/^[A-Z]+-R\d+-S\d+$/)).min(1) }).strict();
 export const reasonSchema = z.object({ reason: z.string().trim().max(500).optional() }).strict();

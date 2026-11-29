@@ -3,7 +3,7 @@ import session from 'express-session';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { AppError, requireUser } from '../services/errors.js';
+import { AppError } from '../services/errors.js';
 import { csrfProtection, createLoginLimiter, newCsrfToken, securityHeaders } from './security.js';
 import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema, holdSchema, profileSchema, passwordChangeSchema } from './validation.js';
 
@@ -85,14 +85,10 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   app.get('/api/me/reservations', async (req, res) => res.json(await system.reservations.list(req.actor)));
   app.post('/api/reservations/:id/cancel', async (req, res) => res.json(await system.reservations.cancel(req.actor, parse(idSchema, req.params.id))));
   app.get('/api/me/notifications', async (req, res) => {
-    requireUser(req.actor);
-    res.json(await system.repositories.notifications.list(req.actor.id, parse(pageSchema, req.query).page));
+    res.json(await system.notifications.list(req.actor, parse(pageSchema, req.query).page));
   });
   app.post('/api/me/notifications/:id/read', async (req, res) => {
-    requireUser(req.actor);
-    const notification = await system.repositories.notifications.markRead(parse(idSchema, req.params.id), req.actor.id);
-    if (!notification) throw new AppError('NOT_FOUND', 'Bildirim bulunamadı.', 404);
-    res.json(notification);
+    res.json(await system.notifications.markRead(req.actor, parse(idSchema, req.params.id)));
   });
   app.use('/api', (req, res, next) => next(new AppError('NOT_FOUND', 'API yolu bulunamadı.', 404)));
   const dist = fileURLToPath(new URL('../../../client/dist/', import.meta.url));

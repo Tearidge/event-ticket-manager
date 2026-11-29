@@ -35,7 +35,7 @@ export function createSeatingService({ events, templates, holds, allocations, ru
   const publicHold = hold => {
     if (!hold || hold.status !== 'active' || new Date(hold.expiresAt) <= clock()) return null;
     const { userId, ...result } = hold;
-    return { ...result, serverNow: clock() };
+    return { ...result, revision: hold.revision ?? 0, serverNow: clock() };
   };
   return {
     templates: category => templates.list(category),
@@ -73,7 +73,7 @@ export function createSeatingService({ events, templates, holds, allocations, ru
         let saved;
         if (current) {
           await repos.allocations.releaseHold(current.id);
-          saved = await repos.holds.update(current.id, input);
+          saved = await repos.holds.update(current.id, { ...input, revision: (current.revision ?? 0) + 1 });
         } else saved = await repos.holds.create({ ...input, eventId, userId: actor.id, status: 'active' });
         await repos.allocations.claim(eventId, actor.id, saved.id, seatIds, expiresAt, now);
         return publicHold(saved);
