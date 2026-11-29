@@ -118,7 +118,7 @@ strong {
 }
 .button.danger {
   background:var(--danger-fill);
-  color:var(--palette-cream)
+  color:var(--palette-gray)
 }
 .button.small {
   padding:8px 17px;
@@ -139,8 +139,12 @@ strong {
   color:var(--danger)
 }
 .site-header {
+  --ink:var(--palette-gray);
+  --muted:#d6e0e0;
+  --primary:var(--palette-aqua);
+  --line:#606969;
   border-bottom:1px solid var(--line);
-  background:var(--palette-salmon)
+  background:var(--palette-charcoal)
 }
 .nav-inner {
   max-width:1240px;
@@ -244,7 +248,7 @@ strong {
   border:1px solid var(--line);
   border-radius:50%;
   margin-right:30px;
-  background:var(--palette-salmon);
+  background:var(--primary-light);
   letter-spacing:-.6px
 }
 .header-stamp strong {
@@ -394,7 +398,7 @@ input[type=radio] {
   --ink:var(--card-ink);
   --muted:var(--card-muted);
   --primary:var(--card-muted);
-  --line:#7da3bf;
+  --line:#d2dcdc;
   --danger:#8c3139;
   --surface:var(--card);
   box-shadow:0 4px 14px #00000026;
@@ -452,23 +456,23 @@ input[type=radio] {
 }
 .image-remove { margin-top:16px }
 .event-cover.music {
-  background:var(--palette-salmon);
+  background:var(--palette-aqua);
   color:var(--primary-dark)
 }
 .event-cover.tech {
-  background:var(--palette-blue);
+  background:var(--palette-teal);
   color:var(--primary-dark)
 }
 .event-cover.art {
-  background:var(--palette-salmon);
+  background:var(--palette-aqua);
   color:var(--primary)
 }
 .event-cover.stage {
-  background:var(--palette-blue);
+  background:var(--palette-teal);
   color:var(--primary)
 }
 .event-cover.workshop {
-  background:var(--palette-salmon);
+  background:var(--primary-light);
   color:var(--primary)
 }
 .cover-caption {
@@ -669,7 +673,7 @@ textarea {
 }
 select {
   appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23355067' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%235d6666' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat:no-repeat;
   background-position:right 12px center;
   padding-right:36px

@@ -105,8 +105,10 @@ etiket ve boşluklarda token tutarlılığı. Özgün kategori çizimleri SVG'di
 veya font servisi gerekmez. Native dialog klavye odağını ve modal davranışı sağlar.
 Loading, empty, error, success, sold-out durumları; durum adı ve renk birlikte kullanılır.
 
-Palet: #F4F0E2 krem zemin, #F4BAA3 somon üst gezinme, #A6C8E2 açık mavi yüzey/kartlar,
-#619DC6 mavi düğmeler. Okunabilirlik için koyu lacivert metin/odak renkleri kullanılır;
+Palet kaynağı: kullanıcının `ibe-main/RenkPaleti.txt` dosyası: #229799, #424242,
+#48CFCB, #F5F5F5. Açık gri zemin/beyaz kart ayrımı referansın style.css yapısıyla uyumludur.
+Turkuaz düğmeler, aqua hover/vurgu ve koyu gri gezinme kullanılır. Okunabilirlik için
+metin/odak renklerinde turkuazın koyu tonları, koyu gezinmede açık metin kullanılır;
 kartlar zeminden ayrılır ve hafif gölgelidir. Yerel form kontrolleri açık temadadır.
 Üst gezinmede Keşfet bağlantısı yoktur; logo ana sayfaya döner. Arama kutusu ve Ara düğmesi
 dolgu ve kenarlıklarıyla ayrı kontroller olarak görünür.
