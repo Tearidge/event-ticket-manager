@@ -1,20 +1,25 @@
 :root {
-  color-scheme:dark;
-  --canvas:#131b2b;
-  --surface:#2f4a63;
-  --ink:#cfeae0;
-  --muted:#b5ccd1;
-  --primary:#cfeae0;
-  --primary-dark:#aad2c5;
-  --primary-light:#365d70;
-  --line:#4c6b80;
-  --button-fill:#5b91a3;
-  --button-hover:#7cabb9;
-  --button-ink:#131b2b;
-  --card:#cfeae0;
-  --card-ink:#131b2b;
-  --card-muted:#2f4a63;
-  --danger:#ffb4ab;
+  color-scheme:light;
+  --palette-cream:#ebe2cc;
+  --palette-sand:#ded6c1;
+  --palette-stone:#cfc6b1;
+  --palette-taupe:#b7b09e;
+  --canvas:var(--palette-sand);
+  --surface:var(--palette-cream);
+  --ink:#332f27;
+  --muted:#5e584a;
+  --primary:#4a4539;
+  --primary-dark:#332f27;
+  --primary-light:var(--palette-sand);
+  --line:var(--palette-taupe);
+  --control-line:#817966;
+  --button-fill:var(--palette-taupe);
+  --button-hover:var(--palette-stone);
+  --button-ink:#332f27;
+  --card:var(--palette-cream);
+  --card-ink:#332f27;
+  --card-muted:#5e584a;
+  --danger:#8c3139;
   --danger-fill:#8c3139;
   --radius:12px
 }

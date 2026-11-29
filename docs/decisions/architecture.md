@@ -105,8 +105,9 @@ etiket ve boşluklarda token tutarlılığı. Özgün kategori çizimleri SVG'di
 veya font servisi gerekmez. Native dialog klavye odağını ve modal davranışı sağlar.
 Loading, empty, error, success, sold-out durumları; durum adı ve renk birlikte kullanılır.
 
-Palet: #131B2B zemin, #2F4A63 yüzeyler, #5B91A3 düğme ve vurgu, #CFEAE0 metin/kartlar.
-Mint kartlarda koyu metin token'ları kullanılır; kartlar zeminden ayrılır ve hafif gölgelidir.
+Palet: #DED6C1 zemin, #EBE2CC yüzey/kartlar, #CFC6B1 üst gezinme, #B7B09E düğme ve kenarlıklar.
+Açık paletin üzerinde okunabilirlik için koyu kahverengi metin/odak renkleri kullanılır;
+kartlar zeminden ayrılır ve hafif gölgelidir. Yerel form kontrolleri açık temadadır.
 Üst gezinmede Keşfet bağlantısı yoktur; logo ana sayfaya döner. Arama kutusu ve Ara düğmesi
 dolgu ve kenarlıklarıyla ayrı kontroller olarak görünür.
 
