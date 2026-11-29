@@ -16,3 +16,12 @@ export function toMinor(value) {
   return amount;
 }
 export const statusLabel = value => ({ active: 'Aktif', cancelled: 'İptal edildi', removed: 'Yayından kaldırıldı', confirmed: 'Onaylandı' })[value] ?? value;
+
+export function currentWeekRange(now = new Date()) {
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const monday = new Date(date + 'T12:00:00Z');
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  const sunday = new Date(monday);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  return { fromDate: monday.toISOString().slice(0, 10), toDate: sunday.toISOString().slice(0, 10) };
+}

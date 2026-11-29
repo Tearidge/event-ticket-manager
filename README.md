@@ -11,7 +11,7 @@ mobilde doğrulandı. Canlı yayın ve gerçek ödeme kapsam dışıdır.
 Doğrulanan sonuçlar:
 
 - Gerçek MongoDB 8 replica set üzerinde **36 birim + 32 API entegrasyon testi geçti**.
-- Chrome masaüstü/mobil emülasyonunda koltuklu akış dahil **16 uçtan uca test geçti**.
+- Chrome masaüstü/mobil emülasyonunda arama alanı ve koltuklu akış dahil **18 uçtan uca test geçti**.
 - Lockfile ile temiz kurulum ve üretim derlemesi doğrulandı.
 - `npm audit`: 0 güvenlik açığı (kurulum sırasında).
 - Örnek verili ana sayfa ve mobil detay görsel olarak kontrol edildi; JS hatası ve yatay taşma görülmedi.
@@ -63,6 +63,8 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 
 - User/admin, kayıt, giriş, çıkış; yönetici yalnız seed ile oluşturulur.
 - Etkinlik arama, sol filtre alanı, detay; admin oluşturma ve düzenleme.
+- `ibe-main` referansından alınan fotoğraflı arama alanı: başlık, çapraz bant, ortalanmış
+  arama kutusu ve çalışan popüler etiketler. Soldaki kategori/tarih filtreleriyle birlikte çalışır.
 - Koltuklu veya koltuk seçimsiz katılım; TRY ve kuruş cinsinden tam sayı fiyatlar.
 - İki bilet seçeneği ve beş bilet sınırları kaldırıldı; adet kontenjanla sınırlıdır.
 - Her kategoride kullanılabilen altı blok tabanlı yerleşim şablonu; tribün düzeninde A–J blokları, 500 koltuk.

@@ -109,10 +109,12 @@ uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sız
 
 ## Arayüz
 
-Üst gezinmenin altında ikincil arama, masaüstünde solda kategori/tarih filtreleri,
+Üst gezinmenin altında `ibe-main` referansından alınan geniş fotoğraflı arama alanı,
+masaüstünde solda kategori/tarih filtreleri,
 mobilde açılır filtre paneli. Yakınlık ve ortak yüzeylerle bilgi grupları; kart, buton,
-etiket ve boşluklarda token tutarlılığı. Özgün kategori çizimleri SVG'dir; harici görsel
-veya font servisi gerekmez. Native dialog klavye odağını ve modal davranışı sağlar.
+etiket ve boşluklarda token tutarlılığı. Özgün kategori çizimleri SVG'dir. Arama alanının
+fotoğrafı `client/public/images/search-hero.png` içinde yereldir; harici font/görsel servisi
+gerekmez. Native dialog klavye odağını ve modal davranışı sağlar.
 Loading, empty, error, success, sold-out durumları; durum adı ve renk birlikte kullanılır.
 
 Palet kaynağı: kullanıcının `ibe-main/RenkPaleti.txt` dosyası: #229799, #424242,
@@ -122,6 +124,13 @@ metin/odak renklerinde turkuazın koyu tonları, koyu gezinmede açık metin kul
 kartlar zeminden ayrılır ve hafif gölgelidir. Yerel form kontrolleri açık temadadır.
 Üst gezinmede Keşfet bağlantısı yoktur; logo ana sayfaya döner. Arama kutusu ve Ara düğmesi
 dolgu ve kenarlıklarıyla ayrı kontroller olarak görünür.
+
+Arama alanı `features/events/search-hero.jsx` ve kendi CSS dosyasında ayrılmıştır.
+Referanstaki başlık, arka plan, bant ve popüler etiketler alınmıştır. Konserler → Müzik,
+Tiyatro → Sahne; İstanbul/Festival → metin araması; Bu Hafta → İstanbul saatine göre
+Pazartesi–Pazar tarih aralığı. Mevcut filtreler korunur, sayfa numarası sıfırlanır.
+Arama yalnız mevcut başlık/mekân alanlarını kapsar; sanatçı alanı eklenmemiştir.
+Mobilde arama kutusu/buton dikey yerleşir; hareket azaltma tercihinde bant durur.
 
 ## Karar: Etkinlik başına tek, sınırlı boyutta raster görsel
 

@@ -51,6 +51,28 @@ test('arama, sol/mobil filtre ve boş durum', async ({ page }, testInfo) => {
   await page.screenshot({ path: `test-results/home-${testInfo.project.name}.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
+test('referans arama alanı ve popüler etiketler mevcut filtreleri çalıştırır', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Unutulmaz Anlar, Bir Tık Uzağında' })).toBeVisible();
+  expect((await page.request.get('/images/search-hero.png')).status()).toBe(200);
+  const quick = page.getByRole('navigation', { name: 'Popüler aramalar' });
+  await quick.getByRole('button', { name: 'Konserler', exact: true }).click();
+  await expect(page).toHaveURL(/category=M%C3%BCzik/);
+  await quick.getByRole('button', { name: 'Tiyatro', exact: true }).click();
+  await expect(page).toHaveURL(/category=Sahne/);
+  await quick.getByRole('button', { name: 'İstanbul', exact: true }).click();
+  await expect(page.getByLabel('Etkinlik veya mekân ara', { exact: true })).toHaveValue('İstanbul');
+  await quick.getByRole('button', { name: 'Bu Hafta', exact: true }).click();
+  const query = new URL(page.url()).searchParams;
+  expect(query.get('fromDate')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(query.get('toDate')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(new Date(query.get('toDate')).getTime() - new Date(query.get('fromDate')).getTime()).toBe(6 * 86400000);
+  await quick.getByRole('button', { name: 'Festival', exact: true }).click();
+  await expect(page.getByLabel('Etkinlik veya mekân ara', { exact: true })).toHaveValue('Festival');
+  await page.goBack();
+  await expect(page.getByLabel('Etkinlik veya mekân ara', { exact: true })).toHaveValue('İstanbul');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
 test('giriş, rezervasyon, iptal ve kalıcı bildirim', async ({ page }) => {
   await login(page);
   await page.getByRole('heading', { name: 'Mimari buluşması' }).click();
