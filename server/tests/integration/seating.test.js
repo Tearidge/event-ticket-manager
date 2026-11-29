@@ -175,13 +175,27 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     expect(await system.models.SeatAllocation.countDocuments()).toBe(0);
     expect((await hold(other, event, ['A-R1-S1'])).status).toBe(200);
   });
-  it('geçersiz/mükerrer seçim, yanlış kategori, eksik fiyat ve girişsiz tutma reddedilir', async () => {
+  it('geçersiz/mükerrer seçim, eksik fiyat ve girişsiz tutma reddedilir', async () => {
     const { event, input } = await assigned();
     expect((await hold(user, event, ['A-R1-S1', 'A-R1-S1'])).body.error.code).toBe('INVALID_SELECTION');
     expect((await hold(user, event, ['A-R99-S99'])).body.error.code).toBe('INVALID_SELECTION');
-    expect((await send(admin, 'post', '/api/admin/events', { ...input, category: 'Müzik' })).body.error.code).toBe('TEMPLATE_CATEGORY');
     expect((await send(admin, 'post', '/api/admin/events', { ...input, blockPrices: input.blockPrices.slice(1) })).body.error.code).toBe('INVALID_BLOCK_PRICES');
     expect((await request(app).put(`/api/events/${event.id}/hold`).send({ seatIds: ['A-R1-S1'] })).status).toBe(403);
+  });
+  it('aynı yerleşim farklı kategorilerde kullanılabilir; kategori değişince tutma ve fiyatlar korunur', async () => {
+    const { event, input } = await assigned('Sahne');
+    const concert = await send(admin, 'post', '/api/admin/events', { ...input, category: 'Müzik' });
+    expect(concert.status).toBe(201);
+    expect(concert.body.category).toBe('Müzik');
+    expect(concert.body.seatingPlan.templateId).toBe(event.seatingPlan.templateId);
+    expect(concert.body.ticketTypes.map(t => t.priceMinor)).toEqual(event.ticketTypes.map(t => t.priceMinor));
+    const held = (await hold(user, event, ['A-R1-S1'])).body;
+    const edited = await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, category: 'Teknoloji' });
+    expect(edited.status).toBe(200);
+    expect(edited.body.category).toBe('Teknoloji');
+    expect(edited.body.seatingPlan).toEqual(event.seatingPlan);
+    expect(edited.body.ticketTypes).toEqual(event.ticketTypes);
+    expect((await system.repositories.holds.get(held.id)).status).toBe('active');
   });
   it('5 adet ve 2 tür sınırları kalkar; koltuk seçimsiz bilet açıklaması saklanır', async () => {
     const result = await send(admin, 'post', '/api/admin/events', { ...base(), bookingMode: 'quantity', ticketTypes: Array.from({ length: 4 }, (_, i) => ({ name: 'Bilet ' + i, description: 'Bilet açıklaması ' + i, priceMinor: 1000 * (i + 1), capacity: 100 })) });

@@ -9,7 +9,6 @@ export function createEventService({ events, reservations, templates, runInTrans
     const existingPlan = current?.seatingPlan;
     const template = existingPlan?.templateId === templateId ? existingPlan : await templates.get(templateId);
     if (!template) fail('TEMPLATE_NOT_FOUND', 'Koltuk şablonu bulunamadı.', 404);
-    if (template.category !== input.category) fail('TEMPLATE_CATEGORY', 'Kategoriye uygun bir şablon seçin.');
     if (!blockPrices || blockPrices.length !== template.blocks.length || new Set(blockPrices.map(p => p.blockId)).size !== blockPrices.length) {
       fail('INVALID_BLOCK_PRICES', 'Her blok için bir fiyat ve açıklama alanı bulunmalıdır.');
     }

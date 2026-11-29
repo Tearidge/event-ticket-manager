@@ -30,9 +30,8 @@ function EventForm({ event, templates }) {
   const [imageLoading, setImageLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const matching = templates.filter(t => t.category === category);
-  const template = event?.seatingPlan?.templateId === templateId && event.seatingPlan.category === category
-    ? event.seatingPlan : matching.find(t => t.id === templateId) ?? matching[0];
+  const template = event?.seatingPlan?.templateId === templateId
+    ? event.seatingPlan : templates.find(t => t.id === templateId);
   const effectiveTemplateId = template?.templateId ?? template?.id;
   const update = (index, key, value) => setTickets(items => items.map((t, i) => i === index ? { ...t, [key]: value } : t));
   const updatePrice = (block, key, value) => setPrices(items => ({
@@ -77,7 +76,7 @@ function EventForm({ event, templates }) {
         <label className="field">Başlık<input name="title" minLength={3} maxLength={120} defaultValue={event?.title} required /></label>
         <div className="form-row">
           <div className="field"><label htmlFor="event-category">Kategori</label>
-            <select id="event-category" value={category} onChange={e => { setCategory(e.target.value); setTemplateId(''); setPrices({}); }}>
+            <select id="event-category" value={category} onChange={e => setCategory(e.target.value)}>
               {categories.map(c => <option key={c}>{c}</option>)}
             </select>
           </div>
@@ -102,13 +101,15 @@ function EventForm({ event, templates }) {
       </section>
       {mode === 'assigned' ? <section className="surface form-section">
         <h2>Koltuk şablonu ve blok fiyatları</h2>
-        {!template ? <p role="alert">Bu kategori için şablon bulunamadı. Örnek verileri yükleyin.</p> : <>
-          <div className="field"><label htmlFor="seating-template">Şablon</label>
-            <select id="seating-template" value={effectiveTemplateId} onChange={e => { setTemplateId(e.target.value); setPrices({}); }}>
-              {matching.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-              {!matching.some(t => t.id === effectiveTemplateId) && <option value={effectiveTemplateId}>{template.name} (etkinlik kopyası)</option>}
-            </select>
-          </div>
+        <div className="field"><label htmlFor="seating-template">Şablon</label>
+          <select id="seating-template" value={effectiveTemplateId ?? ''} required onChange={e => { setTemplateId(e.target.value); setPrices({}); }}>
+            <option value="">Şablon seçin</option>
+            {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {template && !templates.some(t => t.id === effectiveTemplateId) && <option value={effectiveTemplateId}>{template.name} (etkinlik kopyası)</option>}
+          </select>
+          <small>Tüm yerleşimler her kategoride kullanılabilir. Kategori değişikliği şablonu veya fiyatlarını sıfırlamaz.</small>
+        </div>
+        {!templates.length && !template ? <p role="alert">Şablon bulunamadı. Örnek verileri yükleyin.</p> : !template ? <p className="muted">Mekânın oturma düzenine uygun bir şablon seçin.</p> : <>
           <p className="muted">{template.blocks.length} blok · {template.blocks.reduce((sum, b) => sum + b.rows * b.seatsPerRow, 0)} koltuk. Fiyatlar bu etkinliğe özeldir.</p>
           <BlockOverview plan={template} />
           <div className="block-pricing-grid">{template.blocks.map(block => <fieldset className="ticket-form" key={block.id}>

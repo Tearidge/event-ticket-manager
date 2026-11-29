@@ -156,6 +156,7 @@ test('spor şablonu, blok fiyatları, 5 dakika tutma, yenileme ve farklı blokla
   await page.getByLabel('Mekân', { exact: true }).fill('Demo Spor Alanı');
   await page.getByLabel('Açıklama', { exact: true }).fill('Koltuk seçimi ve blok fiyatlandırmasıyla örnek bir spor etkinliği.');
   await page.getByLabel('Katılım biçimi', { exact: true }).selectOption('assigned');
+  await page.getByLabel('Şablon', { exact: true }).selectOption({ label: 'Tribünlü spor alanı' });
   await expect(page.getByText('10 blok · 500 koltuk.', { exact: false })).toBeVisible();
   for (const block of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']) {
     await page.getByLabel(`${block} Blok fiyatı (TL)`, { exact: true }).fill(block === 'J' ? '500' : '1000');
@@ -216,4 +217,36 @@ test('koltuk seçimsiz etkinlikte ikiden çok bilet seçeneği, açıklama ve be
   await page.getByLabel('Bilet adedi', { exact: true }).fill('8');
   await page.getByRole('button', { name: 'Rezervasyon yap', exact: true }).click();
   await expect(page.getByText('8 bilet', { exact: true })).toBeVisible();
+});
+test('mekân şablonu kategoriden bağımsız seçilir; kategori değişince blok fiyatları korunur', async ({ page }) => {
+  await login(page, 'admin'); await page.goto('/yonetim/etkinlikler/yeni');
+  await page.getByLabel('Başlık', { exact: true }).fill('Tiyatro sahnesinde konser');
+  await page.getByLabel('Tarih ve saat', { exact: true }).fill(localDateTime(new Date(Date.now() + 14 * 86400000)));
+  await page.getByLabel('Mekân', { exact: true }).fill('Ortak Sahne');
+  await page.getByLabel('Açıklama', { exact: true }).fill('Aynı salonda farklı kategoriler için düzenlenen örnek etkinlik.');
+  await page.getByLabel('Kategori', { exact: true }).selectOption('Sahne');
+  await page.getByLabel('Katılım biçimi', { exact: true }).selectOption('assigned');
+  const select = page.getByLabel('Şablon', { exact: true });
+  await expect(select.locator('option')).toHaveCount(7);
+  await select.selectOption({ label: 'Tiyatro salonu' });
+  const templateId = await select.inputValue();
+  for (const block of ['A', 'B', 'C', 'D', 'E', 'F']) await page.getByLabel(`${block} Blok fiyatı (TL)`, { exact: true }).fill('750');
+  await page.getByLabel('Kategori', { exact: true }).selectOption('Müzik');
+  await expect(select).toHaveValue(templateId);
+  await expect(page.getByLabel('A Blok fiyatı (TL)', { exact: true })).toHaveValue('750');
+  await page.getByRole('button', { name: 'Etkinliği oluştur', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tiyatro sahnesinde konser', exact: true })).toBeVisible();
+  const created = await system.models.Event.findOne({ title: 'Tiyatro sahnesinde konser' });
+  expect(created.category).toBe('Müzik');
+  expect(created.seatingPlan.templateId).toBe(templateId);
+  await page.goto(`/yonetim/etkinlikler/${created.id}/duzenle`);
+  await page.getByLabel('Kategori', { exact: true }).selectOption('Spor');
+  await expect(page.getByLabel('Şablon', { exact: true })).toHaveValue(templateId);
+  await expect(page.getByLabel('A Blok fiyatı (TL)', { exact: true })).toHaveValue('750.00');
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tiyatro sahnesinde konser', exact: true })).toBeVisible();
+  const edited = await system.repositories.events.get(created.id);
+  expect(edited.category).toBe('Spor');
+  expect(edited.seatingPlan.templateId).toBe(templateId);
+  expect(edited.ticketTypes.every(t => t.priceMinor === 75000)).toBe(true);
 });

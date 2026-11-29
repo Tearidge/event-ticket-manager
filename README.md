@@ -10,8 +10,8 @@ mobilde doğrulandı. Canlı yayın ve gerçek ödeme kapsam dışıdır.
 
 Doğrulanan sonuçlar:
 
-- Gerçek MongoDB 8 replica set üzerinde **36 birim + 31 API entegrasyon testi geçti**.
-- Chrome masaüstü/mobil emülasyonunda koltuklu akış dahil **14 uçtan uca test geçti**.
+- Gerçek MongoDB 8 replica set üzerinde **36 birim + 32 API entegrasyon testi geçti**.
+- Chrome masaüstü/mobil emülasyonunda koltuklu akış dahil **16 uçtan uca test geçti**.
 - Lockfile ile temiz kurulum ve üretim derlemesi doğrulandı.
 - `npm audit`: 0 güvenlik açığı (kurulum sırasında).
 - Örnek verili ana sayfa ve mobil detay görsel olarak kontrol edildi; JS hatası ve yatay taşma görülmedi.
@@ -65,7 +65,8 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 - Etkinlik arama, sol filtre alanı, detay; admin oluşturma ve düzenleme.
 - Koltuklu veya koltuk seçimsiz katılım; TRY ve kuruş cinsinden tam sayı fiyatlar.
 - İki bilet seçeneği ve beş bilet sınırları kaldırıldı; adet kontenjanla sınırlıdır.
-- Altı kategori için bloklardan üretilen şablonlar; Spor A–J blokları, 500 koltuk.
+- Her kategoride kullanılabilen altı blok tabanlı yerleşim şablonu; tribün düzeninde A–J blokları, 500 koltuk.
+- Etkinlik kategorisi ve mekânın oturma düzeni bağımsızdır; kategori değişince şablon ve blok fiyatları korunur.
 - Etkinliğe özel blok fiyatları/açıklamaları; farklı bloklardan tek rezervasyon.
 - 5 dakika tutma, sunucu saatli geri sayım, yenilemede süre koruma, bırakma ve iptalde koltuk iadesi.
 - Atomik kontenjan ve rezervasyon, tekrarlı istek koruması, iptal.
@@ -82,7 +83,7 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 ## Doğrulama
 
 Koltuklu akışı denemek için Yönetim → Etkinlik oluştur → kategori seç → Katılım biçimi:
-Koltuklu adımlarını izleyin. Her bloğun fiyatını girin; etkinlik detayında blok/koltuk
+Koltuklu → tüm yerleşimler arasından şablon seç adımlarını izleyin. Her bloğun fiyatını girin; etkinlik detayında blok/koltuk
 seçip 5 dakika tutun ve rezervasyonu tamamlayın. Spor şablonunda A Blok 1000 TL,
 J Blok 500 TL gibi farklı fiyatlar verilebilir. Şablonlar gerçek mekân planı değildir.
 

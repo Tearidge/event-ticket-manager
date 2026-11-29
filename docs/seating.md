@@ -2,9 +2,9 @@
 
 ## Kullanım
 
-1. `npm run seed` altı kategori şablonunu ekler; mevcut hesap/etkinlikleri değiştirmez.
+1. `npm run seed` altı örnek yerleşim şablonunu ekler; mevcut hesap/etkinlikleri değiştirmez.
 2. Admin etkinlik formunda kategori ve **Koltuklu** katılım biçimini seçer.
-3. Kategori şablonunun her bloğu için TL fiyatı ve bilet açıklaması girilir.
+3. Mekâna uygun şablon tüm yerleşimler arasından seçilir; her bloğa TL fiyatı ve bilet açıklaması girilir.
 4. Kullanıcı blok planı veya Blok seç alanıyla bölüme geçer, istediği koltukları seçer.
 5. **Koltukları 5 dakika tut** seçimi sunucuda ayırır. Görsel seçim tek başına tutma değildir.
 6. Geri sayım içinde **Rezervasyonu tamamla** ile kesinleştirilir. Tutma ayrıca bırakılabilir.
@@ -15,7 +15,7 @@ Gerçek ödeme/iade sağlayıcısı eklenmedi; mevcut para alınmış kabulü de
 
 ## Şablonlar
 
-| Kategori | Şablon | Blok | Koltuk |
+| Örnek kullanım | Şablon | Blok | Koltuk |
 |---|---|---|---:|
 | Müzik | Bölümlü konser salonu | A–F | 192 |
 | Teknoloji | Konferans salonu | A–D | 96 |
@@ -28,11 +28,14 @@ Tanımlar `server/src/infrastructure/mongo/template-fixtures.js` içindedir. Her
 kimlik, ad, açıklama, sıra sayısı, sıra başına koltuk ve x/y konumundan oluşur.
 `shared/seating.js` bu tanımdan `A-R1-S1` gibi benzersiz koltuk kimlikleri üretir.
 Fiyat şablonda değil etkinliktedir. Bunlar gerçek mekânların resmi planları değildir.
+Şablonun category alanı yalnız örnek kullanım etiketidir; kategori kısıtı değildir.
+Aynı salon şablonu hem konser hem tiyatro veya başka bir kategoride kullanılabilir.
+Etkinlik kategorisi değişince seçilen şablon, blok fiyatları ve açıklamalar sıfırlanmaz.
 Serbest çizim editörü, gerçek stadyum veri entegrasyonu ve 3D kapsam dışında kalır.
 
 ## Veri modeli ve uyumluluk
 
-- `SeatingTemplate`: kategori/sürüm/yerleşim; seed yalnız eksik key'leri ekler.
+- `SeatingTemplate`: örnek kullanım etiketi/sürüm/yerleşim; seed yalnız eksik key'leri ekler.
 - `Event`: bookingMode (`quantity`/`assigned`), seatingPlan kopyası ve ticketTypes.
   Koltuklu modelde ticketTypes her bloğun fiyat/açıklama/kapasite/satılan adet kaydıdır;
   kapasite bloktaki koltuk sayısından hesaplanır. İstemci keyfi kapasite gönderemez.

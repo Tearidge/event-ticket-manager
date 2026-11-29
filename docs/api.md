@@ -100,7 +100,7 @@ iade sağlayıcısı ve iade durum takibi onaylanan MVP dışında tutulmuştur.
 
 | Metot/yol | Erişim | Girdi/sonuç |
 |---|---|---|
-| GET `/seating-templates` | Herkes | Altı kategori şablonu ve blok tanımları |
+| GET `/seating-templates` | Herkes | Kategoriden bağımsız tüm yerleşim şablonları ve blok tanımları |
 | GET `/events/:id/seats` | Herkes | `{serverNow,hold,seats:[{id,status}]}` |
 | PUT `/events/:id/hold` | Giriş gerekli | `{seatIds:["A-R1-S1","J-R1-S1"]}` → tutma ve quote |
 | DELETE `/events/:id/hold` | Giriş gerekli | Yalnız kendi aktif tutmasını bırakır |
@@ -109,6 +109,8 @@ iade sağlayıcısı ve iade durum takibi onaylanan MVP dışında tutulmuştur.
 Koltuklu etkinlik gövdesinde `bookingMode:'assigned'`, `templateId` ve
 `blockPrices:[{blockId,priceMinor,description}]` gönderilir; `ticketTypes` gönderilmez.
 Her şablon bloğunun fiyatı tam olarak bir kez verilmelidir. Kapasite sunucuda hesaplanır.
+Etkinliğin category alanıyla şablon arasında eşleşme koşulu yoktur; aynı şablon farklı
+kategorilerde kullanılabilir. Şablondaki category örnek kullanım metadatasıdır.
 Koltuk seçimsiz modelde `bookingMode:'quantity'` ve ticketTypes kullanılır; eski istemcilerde
 bookingMode alanı yoksa quantity kabul edilir. Yanıttaki seatingPlan etkinlik kopyasıdır;
 liste yanıtları büyük planı taşımaz, detay yanıtı taşır.
@@ -120,6 +122,6 @@ Sahip olunmayan tutmanın kimliği/kullanıcısı döndürülmez. hold yalnız k
 Çıktıda seatIds/seats, lineItems, fiyat özeti, expiresAt ve serverNow bulunur.
 
 Hatalar: `INVALID_SELECTION`, `SEAT_UNAVAILABLE` (409), `HOLD_REQUIRED` (409),
-`HOLD_EXPIRED` (409), `TEMPLATE_CATEGORY`, `INVALID_BLOCK_PRICES`, `EVENT_LOCKED` (409).
+`HOLD_EXPIRED` (409), `INVALID_BLOCK_PRICES`, `EVENT_LOCKED` (409).
 Hata çoklu koltuk seçimini kısmen uygulamaz. Rezervasyon yanıtı lineItems ve seats
 snapshot'larını içerir. Ayrıntı: [Koltuk modeli ve tutarlılık](seating.md).

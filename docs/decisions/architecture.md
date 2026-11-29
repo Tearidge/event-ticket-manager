@@ -92,6 +92,8 @@ uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sız
   Başlangıç anında rezervasyon/kullanıcı iptali kapanır.
 - Geçmiş veya aktif tutma varsa tarih/model/yerleşim/tür sayısı/bilet adı/fiyatı kilitli;
   kapasite reserved altına inmez. Açıklama düzenlenebilir; snapshot'lar korunur.
+- Kategori ile mekân yerleşimi bağımsızdır. Tüm şablonlar her kategoride seçilebilir;
+  kategori değişikliği aynı yerleşim ve fiyatları korur. Şablondaki kategori yalnız örnek kullanım etiketidir.
 - Etkinlik iptali başlangıçtan önce; yayından kaldırma geçmişi koruyarak sonradan da yapılabilir.
 - İptalde yalnız aktif rezervasyon varsa gerekçe zorunludur. Önceden iptal edilmiş
   rezervasyon geçmişi tek başına gerekçe gerektirmez. Silmede geçmiş varsa gerekçe zorunludur.
