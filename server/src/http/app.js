@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { AppError, requireUser } from '../services/errors.js';
 import { csrfProtection, createLoginLimiter, newCsrfToken, securityHeaders } from './security.js';
-import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema } from './validation.js';
+import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema, holdSchema } from './validation.js';
 
 export function createApp({ system, sessionStore, secret, origin, production = false, loginLimit }) {
   const app = express();
@@ -51,6 +51,10 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   });
   app.get('/api/auth/me', (req, res) => res.json({ user: req.actor }));
   app.get('/api/events', async (req, res) => res.json(await system.events.list(parse(listSchema, req.query), req.actor)));
+  app.get('/api/seating-templates', async (req, res) => res.json(await system.seating.templates()));
+  app.get('/api/events/:id/seats', async (req, res) => res.json(await system.seating.availability(req.actor, parse(idSchema, req.params.id))));
+  app.put('/api/events/:id/hold', async (req, res) => res.json(await system.seating.hold(req.actor, parse(idSchema, req.params.id), parse(holdSchema, req.body).seatIds)));
+  app.delete('/api/events/:id/hold', async (req, res) => res.json(await system.seating.release(req.actor, parse(idSchema, req.params.id))));
   app.get('/api/events/:id', async (req, res) => res.json(await system.events.detail(parse(idSchema, req.params.id), req.actor)));
   app.get('/api/events/:id/image', async (req, res) => {
     const image = await system.events.image(parse(idSchema, req.params.id), req.actor);

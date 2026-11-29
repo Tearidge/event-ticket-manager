@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppError } from '../services/errors.js';
 import { imageSchema } from './images.js';
+import { categories } from '../../../shared/seating.js';
 
 export const idSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Geçersiz kayıt kimliği.');
 const text = (min, max) => z.string().trim().min(min).max(max);
@@ -12,16 +13,26 @@ export const registrationSchema = z.object({
 export const loginSchema = registrationSchema.pick({ email: true, password: true });
 export const eventSchema = z.object({
   title: text(3, 120), description: text(20, 4000),
-  category: z.enum(['Müzik', 'Teknoloji', 'Sanat', 'Sahne', 'Atölye']),
+  category: z.enum(categories),
+  bookingMode: z.enum(['quantity', 'assigned']).default('quantity'),
+  templateId: idSchema.optional(),
+  blockPrices: z.array(z.object({ blockId: text(1, 30), priceMinor: z.number().int().min(0).max(100000000), description: z.string().trim().max(1000).default('') }).strict()).optional(),
   location: text(3, 200), startsAt: date,
   image: imageSchema.nullable().optional(),
   ticketTypes: z.array(z.object({
-    id: idSchema.optional(), name: text(2, 50),
+    id: idSchema.optional(), name: text(2, 50), description: z.string().trim().max(1000).default(''),
     priceMinor: z.number().int().min(0).max(100000000),
     capacity: z.number().int().min(1).max(100000),
-  }).strict()).min(1).max(2),
-}).strict();
-export const reservationSchema = z.object({ eventId: idSchema, ticketTypeId: idSchema, quantity: z.number().int().min(1).max(5) }).strict();
+  }).strict()).min(1).optional(),
+}).strict().superRefine((input, ctx) => {
+  if (input.bookingMode === 'quantity' && (!input.ticketTypes || input.templateId || input.blockPrices)) ctx.addIssue({ code: 'custom', path: ['ticketTypes'], message: 'Koltuk seçimsiz etkinlik için bilet seçeneklerini girin.' });
+  if (input.bookingMode === 'assigned' && (!input.templateId || !input.blockPrices || input.ticketTypes)) ctx.addIssue({ code: 'custom', path: ['templateId'], message: 'Koltuklu etkinlik için şablon ve blok fiyatlarını girin.' });
+});
+export const reservationSchema = z.union([
+  z.object({ eventId: idSchema, ticketTypeId: idSchema, quantity: z.number().int().min(1).refine(Number.isSafeInteger) }).strict(),
+  z.object({ eventId: idSchema, holdId: idSchema }).strict(),
+]);
+export const holdSchema = z.object({ seatIds: z.array(z.string().regex(/^[A-Z]+-R\d+-S\d+$/)).min(1) }).strict();
 export const reasonSchema = z.object({ reason: z.string().trim().max(500).optional() }).strict();
 export const listSchema = z.object({
   search: z.string().trim().max(100).optional(), category: eventSchema.shape.category.optional(),

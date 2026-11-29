@@ -4,13 +4,14 @@ JavaScript, React, Express ve MongoDB ile geliştirilen iş başvurusu projesi.
 
 ## Durum
 
-MVP tamamlandı: auth, etkinlik yönetimi, atomik rezervasyon/iptal, kalıcı bildirimler
-ve responsive React arayüzü. Canlı yayın ve gerçek ödeme kapsam dışıdır.
+Auth, etkinlik yönetimi, atomik rezervasyon/iptal ve kalıcı bildirimlere blok bazlı
+koltuk seçimi, 5 dakikalık tutma ve Spor kategorisi eklendi. Yeni arayüz masaüstü ve
+mobilde doğrulandı. Canlı yayın ve gerçek ödeme kapsam dışıdır.
 
 Doğrulanan sonuçlar:
 
-- Gerçek MongoDB 8 replica set üzerinde **27 birim + 15 API entegrasyon testi geçti**.
-- Chrome masaüstü ve mobil emülasyonunda **10 uçtan uca test geçti**.
+- Gerçek MongoDB 8 replica set üzerinde **36 birim + 31 API entegrasyon testi geçti**.
+- Chrome masaüstü/mobil emülasyonunda koltuklu akış dahil **14 uçtan uca test geçti**.
 - Lockfile ile temiz kurulum ve üretim derlemesi doğrulandı.
 - `npm audit`: 0 güvenlik açığı (kurulum sırasında).
 - Örnek verili ana sayfa ve mobil detay görsel olarak kontrol edildi; JS hatası ve yatay taşma görülmedi.
@@ -20,6 +21,8 @@ Mobil testler Chrome emülasyonudur; fiziksel cihaz, Safari ve Firefox doğrulan
 ![Etkin ana sayfa](docs/screenshots/home-desktop.png)
 
 [Mobil ana sayfa görüntüsü](docs/screenshots/home-mobile.png)
+
+[Blok ve koltuk seçimi](docs/screenshots/seating-desktop.png) · [Mobil koltuk seçimi](docs/screenshots/seating-mobile.png)
 
 ## Yerel hazırlık
 
@@ -60,7 +63,11 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 
 - User/admin, kayıt, giriş, çıkış; yönetici yalnız seed ile oluşturulur.
 - Etkinlik arama, sol filtre alanı, detay; admin oluşturma ve düzenleme.
-- Bilet türüne göre 1–5 adet rezervasyon; TRY ve kuruş cinsinden tam sayı fiyatlar.
+- Koltuklu veya koltuk seçimsiz katılım; TRY ve kuruş cinsinden tam sayı fiyatlar.
+- İki bilet seçeneği ve beş bilet sınırları kaldırıldı; adet kontenjanla sınırlıdır.
+- Altı kategori için bloklardan üretilen şablonlar; Spor A–J blokları, 500 koltuk.
+- Etkinliğe özel blok fiyatları/açıklamaları; farklı bloklardan tek rezervasyon.
+- 5 dakika tutma, sunucu saatli geri sayım, yenilemede süre koruma, bırakma ve iptalde koltuk iadesi.
 - Atomik kontenjan ve rezervasyon, tekrarlı istek koruması, iptal.
 - Rezervasyonlu etkinlikte gerekçeli yayından kaldırma, kalıcı site içi bildirim.
 - Etkinlik iptalinde gerekçe yalnız aktif rezervasyon varsa zorunlu; aktif rezervasyonsuz iptal doğrudan yapılır.
@@ -92,6 +99,7 @@ ve 3002 portu kullanılır. Önce üretim derlemesini çalıştırın.
 - [Mimari, iş kuralları ve somut SOLID uygulamaları](docs/decisions/architecture.md)
 - [Koltuk, fiyatlandırma, ödeme ve bildirim etki analizi](docs/decisions/extensibility.md)
 - [API uçları, oturum ve hata sözleşmesi](docs/api.md)
+- [Şablonlar, blok fiyatları ve geçici tutma modeli](docs/seating.md)
 - Fiyatlandırma genişletme örneği: `server/tests/unit/rules.test.js`.
 
 Servisler Express/Mongoose import etmez; repository, transaction, clock ve fiyatlayıcı

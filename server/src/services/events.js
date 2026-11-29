@@ -1,7 +1,29 @@
 import { assertActiveFuture, fail, requireAdmin } from './errors.js';
 import { formatRefund } from './reservations.js';
+import { blockCapacity } from '../../../shared/seating.js';
 
-export function createEventService({ events, reservations, runInTransaction, clock }) {
+export function createEventService({ events, reservations, templates, runInTransaction, clock }) {
+  const materialize = async (input, current) => {
+    const { templateId, blockPrices, ...data } = input;
+    if ((input.bookingMode ?? 'quantity') === 'quantity') return { ...data, bookingMode: 'quantity', seatingPlan: null };
+    const existingPlan = current?.seatingPlan;
+    const template = existingPlan?.templateId === templateId ? existingPlan : await templates.get(templateId);
+    if (!template) fail('TEMPLATE_NOT_FOUND', 'Koltuk şablonu bulunamadı.', 404);
+    if (template.category !== input.category) fail('TEMPLATE_CATEGORY', 'Kategoriye uygun bir şablon seçin.');
+    if (!blockPrices || blockPrices.length !== template.blocks.length || new Set(blockPrices.map(p => p.blockId)).size !== blockPrices.length) {
+      fail('INVALID_BLOCK_PRICES', 'Her blok için bir fiyat ve açıklama alanı bulunmalıdır.');
+    }
+    const ticketTypes = template.blocks.map(block => {
+      const price = blockPrices.find(p => p.blockId === block.id);
+      if (!price) fail('INVALID_BLOCK_PRICES', 'Blok fiyatı eksik.');
+      const prior = current?.ticketTypes.find(t => t.blockId === block.id);
+      return { ...(prior ? { id: prior.id } : {}), name: block.name, blockId: block.id,
+        description: price.description ?? '', priceMinor: price.priceMinor, capacity: blockCapacity(block) };
+    });
+    const { id, createdAt, updatedAt, ...snapshot } = template;
+    return { ...data, bookingMode: 'assigned', ticketTypes,
+      seatingPlan: { ...snapshot, templateId, blocks: template.blocks } };
+  };
   const validate = input => {
     if (new Date(input.startsAt) <= clock()) fail('INVALID_START', 'Etkinlik tarihi gelecekte olmalıdır.');
     if (new Set(input.ticketTypes.map(t => t.name.toLocaleLowerCase('tr-TR'))).size !== input.ticketTypes.length) {
@@ -18,6 +40,8 @@ export function createEventService({ events, reservations, runInTransaction, clo
       }
       const history = await repos.reservations.hasForEvent(id);
       if (target === 'removed' && !history) {
+        await repos.holds?.cancelForEvent(id);
+        await repos.allocations?.removeForEvent(id);
         await repos.events.remove(id);
         return { removed: true };
       }
@@ -31,6 +55,8 @@ export function createEventService({ events, reservations, runInTransaction, clo
       if (normalizedReason.length > 500) fail('INVALID_REASON', 'Gerekçe en fazla 500 karakter olabilir.');
       const now = clock();
       await repos.events.finish(id, target, normalizedReason, now);
+      await repos.holds?.cancelForEvent(id);
+      await repos.allocations?.removeForEvent(id);
       await repos.reservations.cancelForEvent(id, normalizedReason, now);
       await repos.notifications.add(active.map(r => ({
         userId: r.userId, reservationId: r.id, eventId: id,
@@ -52,7 +78,12 @@ export function createEventService({ events, reservations, runInTransaction, clo
       if (!event) fail('NOT_FOUND', 'Etkinlik bulunamadı.', 404);
       return event;
     },
-    async create(actor, input) { requireAdmin(actor); validate(input); return events.create(input); },
+    async create(actor, input) {
+      requireAdmin(actor);
+      const data = await materialize(input);
+      validate(data);
+      return events.create(data);
+    },
     async image(id, actor) {
       const image = await events.getImage(id, actor?.role === 'admin');
       if (!image) fail('NOT_FOUND', 'Etkinlik görseli bulunamadı.', 404);
@@ -60,25 +91,29 @@ export function createEventService({ events, reservations, runInTransaction, clo
     },
     async update(actor, id, input) {
       requireAdmin(actor);
-      validate(input);
       return runInTransaction(async repos => {
         const event = await repos.events.get(id);
         assertActiveFuture(event, clock());
+        const data = await materialize(input, event);
+        validate(data);
         const hasHistory = await repos.reservations.hasForEvent(id);
-        if (hasHistory) {
-          if (new Date(event.startsAt).getTime() !== new Date(input.startsAt).getTime() ||
-              event.ticketTypes.length !== input.ticketTypes.length) {
-            fail('EVENT_LOCKED', 'Rezervasyon bulunan etkinliğin tarihi ve bilet türleri değiştirilemez.', 409);
+        const hasHold = await repos.holds?.hasActive(id, clock());
+        if (hasHistory || hasHold) {
+          if (new Date(event.startsAt).getTime() !== new Date(data.startsAt).getTime() ||
+              (event.bookingMode ?? 'quantity') !== data.bookingMode ||
+              JSON.stringify(event.seatingPlan ?? null) !== JSON.stringify(data.seatingPlan ?? null) ||
+              event.ticketTypes.length !== data.ticketTypes.length) {
+            fail('EVENT_LOCKED', 'Rezervasyon veya aktif koltuk tutma varken tarih, model ve yerleşim değiştirilemez.', 409);
           }
           for (const old of event.ticketTypes) {
-            const next = input.ticketTypes.find(t => t.id === old.id);
+            const next = data.ticketTypes.find(t => t.id === old.id);
             if (!next || old.name !== next.name || old.priceMinor !== next.priceMinor) {
               fail('EVENT_LOCKED', 'Rezervasyon bulunan etkinliğin bilet adı ve fiyatı değiştirilemez.', 409);
             }
             if (next.capacity < old.reserved) fail('CAPACITY_BELOW_RESERVED', 'Kapasite rezerve adetten düşük olamaz.', 409);
           }
         }
-        return repos.events.update(id, input);
+        return repos.events.update(id, data);
       });
     },
     cancel: (actor, id, reason) => finish(actor, id, reason, 'cancelled'),

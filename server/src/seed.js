@@ -1,8 +1,10 @@
 import { createSystem } from './composition/create-system.js';
 import { passwords } from './infrastructure/auth/passwords.js';
+import { seedTemplates } from './infrastructure/mongo/template-fixtures.js';
 
 const system = await createSystem(process.env.MONGODB_URI);
 try {
+  await seedTemplates(system.repositories.templates);
   for (const [prefix, role, name] of [['ADMIN', 'admin', 'Demo Yönetici'], ['USER', 'user', 'Demo Kullanıcı']]) {
     const email = process.env[`SEED_${prefix}_EMAIL`]?.toLowerCase();
     const password = process.env[`SEED_${prefix}_PASSWORD`];
@@ -20,6 +22,7 @@ try {
     ['Bir kış akşamı', 'Sahne', 'İstanbul · Moda Sahnesi', 'Gündelik hayatın küçük karşılaşmalarından doğan bir sahne hikâyesi. Tek perdelik bu oyunda birlikte düşünmeye davetlisiniz.', 55000],
     ['Çağdaş bakışlar', 'Sanat', 'Beyoğlu · Galeri Alan', 'Yeni sanatçıların üretimlerini keşfedin. Sergi gezisi ve sanatçı sohbetleriyle farklı bakış açılarına yer açın.', 0],
     ['Akustik buluşmalar', 'Müzik', 'Beşiktaş · Açık Sahne', 'Bağımsız müzisyenler, yalın düzenlemeler ve birlikte söylenen şarkılar. Yakın bir sahne deneyimi sizi bekliyor.', 75000],
+    ['Tribünde buluşalım', 'Spor', 'İstanbul · Demo Spor Alanı', 'Takımını desteklemek ve birlikte sporun heyecanını paylaşmak için örnek bir spor etkinliği.', 50000],
   ];
   for (const [index, [title, category, location, description, priceMinor]] of fixtures.entries()) {
     if (await system.models.Event.exists({ title })) continue;

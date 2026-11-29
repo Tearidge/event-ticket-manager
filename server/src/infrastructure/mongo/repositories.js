@@ -21,7 +21,7 @@ const withImage = ({ image, ...input }) => ({
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function createRepositories(models, session = null) {
-  const { Event, Reservation, User, Notification } = models;
+  const { Event, Reservation, User, Notification, SeatingTemplate, SeatHold, SeatAllocation } = models;
   const opts = session ? { session } : {};
   const read = query => session ? query.session(session) : query;
   const create = async (Model, data, mapper = plain) => mapper((await Model.create([data], opts))[0]);
@@ -40,7 +40,7 @@ export function createRepositories(models, session = null) {
         if (category) filter.category = category;
         if (from || to) filter.startsAt = { ...(filter.startsAt ?? {}), ...(from ? { $gte: new Date(from) } : {}), ...(to ? { $lt: new Date(to) } : {}) };
         const [items, total] = await Promise.all([
-          read(Event.find(filter).sort({ startsAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit)),
+          read(Event.find(filter).select('-seatingPlan').sort({ startsAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit)),
           read(Event.countDocuments(filter)),
         ]);
         return { items: items.map(eventPlain), total, page, pages: Math.ceil(total / limit) };
@@ -64,6 +64,11 @@ export function createRepositories(models, session = null) {
         }, { $inc: { 'ticketTypes.$.reserved': quantity } }, opts);
         return result.modifiedCount === 1;
       },
+      async touch(id, now) {
+        const result = await Event.updateOne({ _id: id, status: 'active', startsAt: { $gt: now } },
+          { $inc: { inventoryRevision: 1 } }, opts);
+        return result.modifiedCount === 1;
+      },
       async release(id, ticketId, quantity) {
         const result = await Event.updateOne({ _id: id, ticketTypes: { $elemMatch: { _id: ticketId, reserved: { $gte: quantity } } } },
           { $inc: { 'ticketTypes.$.reserved': -quantity } }, opts);
@@ -73,6 +78,39 @@ export function createRepositories(models, session = null) {
         $set: { status, reason, finishedAt: now, 'ticketTypes.$[].reserved': 0 },
       }, opts),
       remove: id => Event.deleteOne({ _id: id }, opts),
+    },
+    templates: {
+      list: async category => (await read(SeatingTemplate.find(category ? { category } : {}).sort({ category: 1 }))).map(plain),
+      get: async id => plain(await read(SeatingTemplate.findById(id))),
+      ensure: template => SeatingTemplate.updateOne({ key: template.key }, { $setOnInsert: template }, { ...opts, upsert: true }),
+    },
+    holds: {
+      get: async id => plain(await read(SeatHold.findById(id))),
+      current: async (userId, eventId) => plain(await read(SeatHold.findOne({ userId, eventId, status: 'active' }))),
+      hasActive: async (eventId, now) => Boolean(await read(SeatHold.exists({ eventId, status: 'active', expiresAt: { $gt: now } }))),
+      create: input => create(SeatHold, input),
+      update: async (id, input) => plain(await SeatHold.findByIdAndUpdate(id, { $set: input }, { ...opts, new: true })),
+      finish: (id, status, reservationId) => SeatHold.updateOne({ _id: id }, { $set: { status, ...(reservationId ? { reservationId } : {}) } }, opts),
+      cancelForEvent: eventId => SeatHold.updateMany({ eventId, status: 'active' }, { $set: { status: 'cancelled' } }, opts),
+    },
+    allocations: {
+      active: async (eventId, now) => (await read(SeatAllocation.find({ eventId,
+        $or: [{ status: 'reserved' }, { status: 'held', expiresAt: { $gt: now } }],
+      }))).map(plain),
+      async claim(eventId, userId, holdId, seatIds, expiresAt, now) {
+        await SeatAllocation.deleteMany({ eventId, seatId: { $in: seatIds }, status: 'held', expiresAt: { $lte: now } }, opts);
+        const busy = await read(SeatAllocation.exists({ eventId, seatId: { $in: seatIds } }));
+        if (busy) throw new AppError('SEAT_UNAVAILABLE', 'Seçilen koltuklardan biri artık müsait değil.', 409);
+        await SeatAllocation.insertMany(seatIds.map(seatId => ({ eventId, userId, holdId, seatId, expiresAt, status: 'held' })), opts);
+      },
+      async confirm(holdId, reservationId, count, now) {
+        const result = await SeatAllocation.updateMany({ holdId, status: 'held', expiresAt: { $gt: now } },
+          { $set: { status: 'reserved', reservationId }, $unset: { expiresAt: '' } }, opts);
+        if (result.modifiedCount !== count) throw new AppError('HOLD_EXPIRED', 'Koltuk tutma süresi doldu. Yeniden seçim yapın.', 409);
+      },
+      releaseHold: holdId => SeatAllocation.deleteMany({ holdId, status: 'held' }, opts),
+      releaseReservation: reservationId => SeatAllocation.deleteMany({ reservationId, status: 'reserved' }, opts),
+      removeForEvent: eventId => SeatAllocation.deleteMany({ eventId }, opts),
     },
     reservations: {
       findByKey: async (userId, requestKey) => plain(await read(Reservation.findOne({ userId, requestKey }))),
@@ -119,7 +157,10 @@ export function createTransactionRunner(connection, models) {
         readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' }, readPreference: 'primary',
       });
     } catch (error) {
-      if (error.code === 11000) throw new AppError('IDEMPOTENCY_RACE', 'İstek zaten işlendi.', 409);
+      if (error.code === 11000) {
+        if (error.keyPattern?.seatId) throw new AppError('SEAT_UNAVAILABLE', 'Seçilen koltuklardan biri artık müsait değil.', 409);
+        throw new AppError('IDEMPOTENCY_RACE', 'İstek zaten işlendi.', 409);
+      }
       throw error;
     } finally { await session.endSession(); }
   };

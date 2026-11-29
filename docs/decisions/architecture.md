@@ -3,7 +3,8 @@
 ## Kapsam
 
 JavaScript, React, Express ve MongoDB. User/admin, rezervasyon, etkinlik yönetimi,
-site içi bildirim. Gerçek ödeme/iade, dış bildirim, koltuk seçimi ve yayınlama yok.
+site içi bildirim, blok bazlı koltuk seçimi ve 5 dakikalık tutma. Gerçek ödeme/iade,
+dış bildirim ve yayınlama yok.
 Yeni özellikten önce etki analizi ve önemli değişiklikler için kullanıcı onayı gerekir.
 
 ## Sorumluluklar ve bağımlılık yönü
@@ -19,6 +20,8 @@ Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriy
 - `http/security.js`: cookie dışındaki CSRF, header ve giriş sınırı.
 - `services/reservations.js`: rezervasyon iş akışı, sahiplik, fiyat ve iptal.
 - `services/events.js`: etkinlik yönetimi ve düzenleme kısıtları.
+- `services/seating.js`: koltuk seçimi, blok kalemleri, tutma sahipliği ve süresi.
+- `shared/seating.js`: bloklardan koltuk üretimi; framework veya veritabanı içermez.
 - `infrastructure/mongo/repositories.js`: MongoDB sorguları ve transaction adaptörü.
 - `infrastructure/auth/passwords.js`: parola hash ve doğrulama.
 
@@ -26,7 +29,8 @@ Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriy
 
 `createReservationService` fiyatlayıcı alır; `pricing.js` standart uygulamadır.
 `server/tests/unit/rules.test.js` indirimli bir fonksiyon vererek aynı rezervasyon
-akışının farklı fiyatla çalıştığını gösterir. Koltuk/ödeme için bugün strateji yoktur.
+akışının farklı fiyatla çalıştığını gösterir. `server/tests/unit/seating.test.js` aynı
+sözleşmeyi birden fazla blokla doğrular. Ödeme sağlayıcısı için bugün strateji yoktur.
 
 ### LSP
 
@@ -57,9 +61,10 @@ uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sız
 
 ## Karar: MongoDB transaction ve gömülü bilet türleri
 
-- Gerekçe: Tek etkinlikte 1–2 tür; koşullu atomik kontenjan güncellemesi kolaydır.
+- Gerekçe: Etkinlikte bilet seçenekleri veya fiyatlanan bloklar gömülüdür; koşullu atomik kontenjan güncellemesi kolaydır.
   Rezervasyon, kontenjan ve bildirim çok kayıt değiştirdiğinde tek transaction kullanılır.
-- Alternatif: Ayrı envanter koleksiyonu; ödeme/koltuk eklenirken yeniden değerlendirilecek.
+- Koltuklar için ayrı SeatHold/SeatAllocation koleksiyonları eklendi. Etkinlik+koltuk
+  benzersizliği ve transaction içinde etkinliğe yazma, yarışları önler. Ayrıntı: [Koltuk modeli](../seating.md).
 - Bedel/sınır: Replica set gerektirir. Tek etkinliğe yoğun yazma aynı belge üzerinde yarışır.
   Büyük etkinlik toplu iptalleri bugün tek transaction'dadır; çok büyük hacimde job/outbox gerekir.
 
@@ -82,8 +87,11 @@ uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sız
 
 - Para: TRY, kuruş cinsinden tam sayılar. Toplam backend'de hesaplanır ve snapshot saklanır.
 - Tarih: UTC Date; giriş/gösterim Europe/Istanbul (UTC+03:00).
-- Rezervasyon: 1–5 adet ve tek tür. Başlangıç anında rezervasyon/kullanıcı iptali kapanır.
-- Geçmiş varsa tarih, tür sayısı, bilet kimliği/adı/fiyatı kilitli; kapasite reserved altına inmez.
+- Rezervasyon: Koltuk seçimsiz modelde tek seçenekten pozitif adet; koltuklu modelde
+  farklı bloklardan seçim. Beş bilet ve iki seçenek sınırları kaldırıldı.
+  Başlangıç anında rezervasyon/kullanıcı iptali kapanır.
+- Geçmiş veya aktif tutma varsa tarih/model/yerleşim/tür sayısı/bilet adı/fiyatı kilitli;
+  kapasite reserved altına inmez. Açıklama düzenlenebilir; snapshot'lar korunur.
 - Etkinlik iptali başlangıçtan önce; yayından kaldırma geçmişi koruyarak sonradan da yapılabilir.
 - İptalde yalnız aktif rezervasyon varsa gerekçe zorunludur. Önceden iptal edilmiş
   rezervasyon geçmişi tek başına gerekçe gerektirmez. Silmede geçmiş varsa gerekçe zorunludur.

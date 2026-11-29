@@ -59,8 +59,10 @@ Etkinlik gövdesi:
 }
 ```
 
-Kategori: Müzik, Teknoloji, Sanat, Sahne, Atölye. 1–2 bilet türü. Düzenlerken mevcut
-biletin `id` alanını da gönderin. Rezervasyon geçmişi varsa tarih/tür/ad/fiyat kilitlidir.
+Kategori: Müzik, Teknoloji, Sanat, Sahne, Atölye, Spor. Koltuk seçimsiz modelde iki seçenek
+sınırı yoktur. Her ticketType için isteğe bağlı `description` (en fazla 1000 karakter)
+gönderilir. Düzenlerken mevcut biletin `id` alanını da gönderin. Rezervasyon geçmişi veya
+aktif tutma varsa tarih/model/yerleşim/tür/ad/fiyat kilitlidir; açıklama değişebilir.
 
 Görsel isteğe bağlıdır. Oluşturma/düzenleme gövdesinde `image: {contentType,base64}`
 gönderilir; JPEG/PNG/WebP ve en fazla 2 MB dosya desteklenir. MIME/imza, base64 ve
@@ -87,9 +89,37 @@ gerekçe ister; arayüz gerekçe alanını aynı pencerede açar.
 Rezervasyon oluştururken `idempotency-key` header'ı zorunlu: 16–80 karakter,
 harf/rakam/tire (UUID uygundur). Aynı kullanıcı+anahtar+gövde mevcut kaydı döndürür;
 farklı gövde `IDEMPOTENCY_CONFLICT`. Başarısız ağ isteğinde aynı anahtar korunmalıdır.
-Adet 1–5. Kontenjan yetersizse `INSUFFICIENT_CAPACITY`; etkinlik kapalıysa
+Adet pozitif tam sayı; beş bilet sınırı yoktur. Kontenjan yetersizse `INSUFFICIENT_CAPACITY`; etkinlik kapalıysa
 `EVENT_INACTIVE`, başlamışsa `EVENT_STARTED`.
 
 Fiyat istemciden alınmaz. Snapshot toplam iptal bildiriminde kullanılır. İade
 bildirimi bir para işleminin gerçekleştiğine dair teknik kayıt değildir; gerçek ödeme,
 iade sağlayıcısı ve iade durum takibi onaylanan MVP dışında tutulmuştur.
+
+## Bloklu etkinlik ve koltuk tutma
+
+| Metot/yol | Erişim | Girdi/sonuç |
+|---|---|---|
+| GET `/seating-templates` | Herkes | Altı kategori şablonu ve blok tanımları |
+| GET `/events/:id/seats` | Herkes | `{serverNow,hold,seats:[{id,status}]}` |
+| PUT `/events/:id/hold` | Giriş gerekli | `{seatIds:["A-R1-S1","J-R1-S1"]}` → tutma ve quote |
+| DELETE `/events/:id/hold` | Giriş gerekli | Yalnız kendi aktif tutmasını bırakır |
+| POST `/reservations` | Giriş gerekli | Koltuklu modelde `{eventId,holdId}`; request key zorunlu |
+
+Koltuklu etkinlik gövdesinde `bookingMode:'assigned'`, `templateId` ve
+`blockPrices:[{blockId,priceMinor,description}]` gönderilir; `ticketTypes` gönderilmez.
+Her şablon bloğunun fiyatı tam olarak bir kez verilmelidir. Kapasite sunucuda hesaplanır.
+Koltuk seçimsiz modelde `bookingMode:'quantity'` ve ticketTypes kullanılır; eski istemcilerde
+bookingMode alanı yoksa quantity kabul edilir. Yanıttaki seatingPlan etkinlik kopyasıdır;
+liste yanıtları büyük planı taşımaz, detay yanıtı taşır.
+
+Tutma süresi sunucu saatine göre 5 dakika (en fazla etkinlik başlangıcına kadar).
+Aynı kullanıcı/etkinliğin aktif seçimini güncellemek veya GET ile okumak süreyi uzatmaz.
+Müsaitlikte status: `reserved`, `held` veya `mine`; listelenmeyen koltuklar müsaittir.
+Sahip olunmayan tutmanın kimliği/kullanıcısı döndürülmez. hold yalnız kendi aktif tutmasıdır.
+Çıktıda seatIds/seats, lineItems, fiyat özeti, expiresAt ve serverNow bulunur.
+
+Hatalar: `INVALID_SELECTION`, `SEAT_UNAVAILABLE` (409), `HOLD_REQUIRED` (409),
+`HOLD_EXPIRED` (409), `TEMPLATE_CATEGORY`, `INVALID_BLOCK_PRICES`, `EVENT_LOCKED` (409).
+Hata çoklu koltuk seçimini kısmen uygulamaz. Rezervasyon yanıtı lineItems ve seats
+snapshot'larını içerir. Ayrıntı: [Koltuk modeli ve tutarlılık](seating.md).

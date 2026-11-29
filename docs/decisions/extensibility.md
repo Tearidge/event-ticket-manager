@@ -1,28 +1,29 @@
 # Gelecek değişiklikler için etki analizi
 
-Bu belge bir uygulama taahhüdü değildir; aşağıdaki özellikler MVP'ye eklenmemiştir.
+Koltuklu rezervasyon ve blok fiyatlandırması uygulandı; aşağıda sonuçları ve gelecekteki
+ödeme/bildirim değişikliklerinin etkileri ayrılmıştır.
 Her yeni özellikten önce kapsam/iş kuralı belirsizlikleri, değişecek dosyalar, veri
 göçü, testler ve alternatifler sunulur. Uygun olmayan soyutlama zorlanmaz; refaktör önerilir.
 
-## Koltuklu rezervasyon
+## Koltuklu rezervasyon — uygulandı
 
-- Eklenecek/değişecek: koltuk planı, seçim ekranı, koltuk tahsisi repository'si,
-  reservations servisi ve girdi doğrulaması. Bugünkü adet mantığı yeni modele göre refaktör edilir.
-- Korunacak: auth, sahiplik kontrolü, hata zarfı, geçmiş ve mevcut adetli akış.
-- Gelecekteki sözleşme: adetli `{ticketTypeId, quantity}` veya koltuklu `{seatIds}` seçimi;
-  çıktı seçilen/tahsis edilen yerler ve fiyatlanacak adettir. `INVALID_SELECTION`,
-  `SEAT_UNAVAILABLE`, `INSUFFICIENT_CAPACITY`; hatada kısmi tahsis yoktur.
-- Veri/tutarlılık: etkinliğe model, rezervasyona seatIds; etkinlik+koltuk için tekil tahsis.
-  Çok koltuklu işlem atomik olur. Geçici tutma süresi ayrıca kararlaştırılır.
-- API: rezervasyon gövdesi model ayrımıyla genişler, müsaitlik uçları eklenir.
-- Test: mevcut adet testleri; aynı koltuğa tek başarı, çoklu tahsiste tam rollback,
-  iptal sonrası tekrar tahsis. Bugün koltuk interface'i veya envanter stratejisi yoktur.
+- Eklendi: `services/seating.js`, şablon/tutma/tahsis repository yetenekleri, SVG blok
+  planı ve koltuk seçimi. Rezervasyon servisi quantity ve assigned akışlarını açıkça ayırır.
+- Korundu: auth, sahiplik, hata zarfı, geçmiş, bildirim ve mevcut adetli rezervasyonlar.
+- Sözleşme: tutma `{seatIds}` → 5 dakika geçerli quote; kesinleştirme `{eventId,holdId}`.
+  Adetli `{eventId,ticketTypeId,quantity}` devam eder. Hatalar `INVALID_SELECTION`,
+  `SEAT_UNAVAILABLE`, `HOLD_EXPIRED`; kısmi tahsis yoktur.
+- Tutarlılık: unique etkinlik+koltuk, transaction ve etkinliğe ortak yazma; son adım
+  hatasında rollback, süre dolunca temizlik beklemeden yeniden tahsis.
+- Gerçek testler: `server/tests/integration/seating.test.js`, `e2e/flows.spec.js`.
+- Ayrıntı ve sınırlar: [Koltuk ve tutma modeli](../seating.md). Gerçek stadyum trafiği
+  veya serbest yerleşim editörü istendiğinde yeniden etki analizi gerekir.
 
 ## Fiyatlandırma/indirim
 
 - Eklenecek/değişecek: fiyat fonksiyonu; yeni girdi varsa HTTP/form. Statik indirimde
   rezervasyon transaction/kontenjan/kayıt akışı korunur.
-- Mevcut sözleşme: `{unitPriceMinor,quantity,currency}` →
+- Mevcut sözleşme: `{lines:[{unitPriceMinor,quantity}],currency}` →
   `{subtotalMinor,discountMinor,totalMinor,currency}`. Tam sayılar, nonnegative total,
   aynı para birimi. Geçersiz girdi `INVALID_PRICING_INPUT`.
 - Veri: fiyat snapshot'ı zaten var; yeni kural kimliği/sürümü eklenebilir.
@@ -36,7 +37,8 @@ göçü, testler ve alternatifler sunulur. Uygun olmayan soyutlama zorlanmaz; re
 ## Ödeme ve dış bildirim
 
 - Eklenecek/değişecek: ödeme başlatma, webhook, pending/paid/failed durumları,
-  süreli rezervasyon, payment/refund kayıtları, sağlayıcı adaptörleri. Rezervasyon
+  payment/refund kayıtları, sağlayıcı adaptörleri. Mevcut 5 dakikalık tutma ödeme
+  sonucuyla koordine edilmelidir. Rezervasyon
   yaşam döngüsü değişir; mevcut servis dokunulmadan eklenebileceği iddia edilmez.
 - Korunacak: etkinlik yönetimi, auth, fiyatlayıcı, geçmiş; ödemesiz akış testleri.
 - Ödeme sözleşmesi: `{reservationId,amountMinor,currency,idempotencyKey}` → işlem
@@ -62,5 +64,6 @@ göçü, testler ve alternatifler sunulur. Uygun olmayan soyutlama zorlanmaz; re
 npm run test:unit -- -t "yeni fiyatlayıcı"
 ```
 
-Bu sınırlı örnek yeni bir fiyat girdisi gerektirmeyen değişikliği gösterir; kupon,
-koltuk ve ödeme için aynı değişmezlik iddiasında bulunmaz.
+Bu sınırlı örnek yeni bir fiyat girdisi gerektirmeyen değişikliği gösterir; kupon ve
+ödeme için aynı değişmezlik iddiasında bulunmaz. Blok kalemleri için aynı genişletme
+örneği `server/tests/unit/seating.test.js` içinde de çalıştırılır.

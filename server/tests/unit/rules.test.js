@@ -25,7 +25,7 @@ describe('Fiyat sözleşmesi', () => {
   it.each([
     { unitPriceMinor: -1, quantity: 1, currency: 'TRY' },
     { unitPriceMinor: 1.5, quantity: 1, currency: 'TRY' },
-    { unitPriceMinor: 100, quantity: 6, currency: 'TRY' },
+    { unitPriceMinor: 100, quantity: -1, currency: 'TRY' },
     { unitPriceMinor: 100, quantity: 0, currency: 'TRY' },
     { unitPriceMinor: 100, quantity: 1, currency: 'EUR' },
     { unitPriceMinor: Number.MAX_SAFE_INTEGER, quantity: 5, currency: 'TRY' },
@@ -46,7 +46,7 @@ describe('Altyapıdan bağımsız rezervasyon', () => {
   it('giriş yapmadan rezervasyon oluşturulmaz', async () => {
     await expect(fixture().service.create(null, input, key)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
-  it.each([0, 6, 1.5])('geçersiz adet: %s', async quantity => {
+  it.each([0, -1, 1.5])('geçersiz adet: %s', async quantity => {
     await expect(fixture().service.create(actor, { ...input, quantity }, key)).rejects.toMatchObject({ code: 'INVALID_QUANTITY' });
   });
   it.each(['cancelled', 'removed'])('kapalı etkinlik: %s', async status => {
