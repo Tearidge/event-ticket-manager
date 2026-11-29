@@ -87,6 +87,10 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 - 5 dakika tutma, sunucu saatli geri sayım, yenilemede süre koruma, bırakma ve iptalde koltuk iadesi.
 - Atomik kontenjan ve rezervasyon, tekrarlı istek koruması, iptal.
 - Rezervasyonlu etkinlikte gerekçeli yayından kaldırma, kalıcı site içi bildirim.
+- Sağ üstte 36 px kare bildirim düğmesi, okunmamış sayacı ve son beş bildirimin
+  açılır önizlemesi. Geniş bildirim bandı kaldırıldı. Etkinlik iptalleri önizlemede ve
+  bildirim geçmişinde kırmızı vurgulanır; okunmamış iptal varsa düğme de kırmızıdır.
+  Paneli açmak okundu saymaz; tüm bildirimler sayfasında okundu işaretlenebilir.
 - Etkinlik iptalinde gerekçe yalnız aktif rezervasyon varsa zorunlu; aktif rezervasyonsuz iptal doğrudan yapılır.
 - Etkinlik başına tek JPEG/PNG/WebP görseli (en fazla 2 MB); admin formunda yükleme,
   önizleme, değiştirme/kaldırma; kart ve detayda gösterim. MongoDB'de atomik kayıt; ek paket yok.

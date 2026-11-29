@@ -131,6 +131,16 @@ kullanıcı isteğiyle kaldırılmıştır. Aramada mevcut filtreler korunur, sa
 Arama yalnız mevcut başlık/mekân alanlarını kapsar; sanatçı alanı eklenmemiştir.
 Mobilde arama kutusu/buton dikey yerleşir; hareket azaltma tercihinde bant durur.
 
+## Bildirim menüsü
+
+Bildirim erişimi üst barda küçük kare zil ve açılır önizleme ile sağlanır; geniş bildirim
+bandı kaldırılmıştır. Son beş bildirim gösterilir, tüm geçmiş ve okundu işlemi mevcut
+bildirim sayfasındadır. Etkinlik iptalleri mevcut `event-cancel:` dedupKey önekiyle
+ayırt edilip kırmızı gösterilir; veri modeli/API ve bildirim üretim kuralları değişmez.
+Önizleme açmak okundu yapmaz. Okundu işleminden sonra sayaç yenilenir. Panel Escape,
+dışarı tıklama veya odağın dışarı taşınmasıyla kapanır; Escape odağı zil düğmesine döndürür.
+Mobil panel ekranın sağında ve ölçülen üst barın altında konumlanır.
+
 ## Etkinlik detay görünümü
 
 Etkinlik detayı, `ibe-main/etkinlik-melike-sahin.html` referansındaki koyu görsel başlık,
