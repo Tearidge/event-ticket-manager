@@ -7,6 +7,7 @@ import { passwords } from '../../src/infrastructure/auth/passwords.js';
 import { seedTemplates } from '../../src/infrastructure/mongo/template-fixtures.js';
 import { seatsForPlan } from '../../../shared/seating.js';
 import { seedAssignedDemo } from '../../src/infrastructure/mongo/demo-event.js';
+import { demoFixtures, seedDemoFixtures } from '../../src/infrastructure/mongo/demo-fixtures.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 if (uri && !/^event_ticket_manager_test(?:_|$)/.test(new URL(uri).pathname.slice(1))) throw new Error('Güvenli test DB adı gerekiyor.');
@@ -49,6 +50,44 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     admin = await login('seat-admin@example.test'); user = await login('seat-user@example.test'); other = await login('seat-other@example.test');
   });
   afterAll(async () => { await system?.close(); });
+
+  it('temiz seed iki koltuk seçimsiz ve altı koltuklu etkinlik oluşturur; tekrarı düzenlemeleri korur', async () => {
+    expect((await seedDemoFixtures(system, admin.user, now)).created).toBe(7);
+    await seedAssignedDemo(system, admin.user, now);
+    expect(await system.models.Event.countDocuments({ bookingMode: 'quantity' })).toBe(2);
+    expect(await system.models.Event.countDocuments({ bookingMode: 'assigned' })).toBe(6);
+    const quantity = await system.models.Event.find({ bookingMode: 'quantity' });
+    expect(quantity.map(e => e.title).sort()).toEqual(['Seramikle ilk temas', 'Çağdaş bakışlar'].sort());
+    const event = await system.models.Event.findOne({ title: demoFixtures[0][0] });
+    expect(event.seatingPlan.key).toBe('music-v1');
+    expect(new Set(event.ticketTypes.map(t => t.priceMinor)).size).toBeGreaterThan(1);
+    await system.models.Event.updateOne({ _id: event.id }, { $set: { description: 'Düzenlenmiş demo açıklaması', 'image.url': 'https://images.pexels.com/photos/613813/pexels-photo-613813.jpeg' } });
+    expect(await seedDemoFixtures(system, admin.user, now)).toEqual({ created: 0, converted: 0, skipped: [] });
+    expect(await system.models.Event.countDocuments()).toBe(8);
+    const current = await system.repositories.events.get(event.id);
+    expect(current.description).toBe('Düzenlenmiş demo açıklaması');
+    expect(current.imageUrl).toContain('613813');
+  });
+  it('eski boş demo koltukluya dönüşür; rezervasyon geçmişi ve geçmiş tarihli kayıt korunur', async () => {
+    const legacy = async index => system.repositories.events.create({ ...base(), title: demoFixtures[index][0], ticketTypes: [{ name: 'Eski giriş', priceMinor: 25000, capacity: 80 }] });
+    const blocked = await legacy(0);
+    await system.reservations.create(user.user, { eventId: blocked.id, ticketTypeId: blocked.ticketTypes[0].id, quantity: 1 }, randomUUID());
+    const convertible = await legacy(3);
+    await system.models.Event.updateOne({ _id: convertible.id }, { $set: { 'image.url': 'https://images.pexels.com/photos/613813/pexels-photo-613813.jpeg' } });
+    const past = await legacy(5);
+    await system.models.Event.updateOne({ _id: past.id }, { $set: { startsAt: new Date(now.getTime() - 1000) } });
+    const result = await seedDemoFixtures(system, admin.user, now);
+    expect(result.converted).toBe(1);
+    expect(result.skipped.sort()).toEqual([blocked.title, past.title].sort());
+    const current = await system.repositories.events.get(convertible.id);
+    expect(current.bookingMode).toBe('assigned');
+    expect(current.description).toBe(convertible.description);
+    expect(current.imageUrl).toContain('613813');
+    expect((await system.repositories.events.get(blocked.id)).bookingMode).toBe('quantity');
+    expect((await system.repositories.events.get(blocked.id)).ticketTypes[0].reserved).toBe(1);
+    expect((await system.repositories.events.get(past.id)).bookingMode).toBe('quantity');
+    expect(await system.models.Reservation.countDocuments()).toBe(1);
+  });
 
   it('iki sekmede değişen tutma eski revision ile kesinleşmez; hiçbir yanlış koltuk satılmaz', async () => {
     const { event } = await assigned();

@@ -16,7 +16,7 @@ iddia edilmez. [Pexels lisansı](https://www.pexels.com/license/).
 | Demo: Bloklu spor buluşması | [Tribün ve saha](https://www.pexels.com/photo/empty-stadium-seats-overlooking-soccer-field-28824213/) |
 
 URL eşleştirmeleri `server/src/infrastructure/mongo/demo-images.js` içindedir; 1200 px
-genişlikte sıkıştırılmış görsel istenir. Seed yalnız eşleşen demo başlığının eksik görselini
+genişlikte sıkıştırılmış görsel istenir. Seed'in görsel ekleme adımı yalnız eşleşen demo başlığının eksik görselini
 tamamlar; yüklenen dosyayı, mevcut URL'yi, bilet fiyatını veya rezervasyonu değiştirmez.
 Demo URL'si `Event.image.url` alanındadır; dosya yükleme aynı image alanını değiştirir,
 görsel kaldırma null yapar. Seed tekrar çalıştırılırsa demosunun eksik görselini yeniden ekler.

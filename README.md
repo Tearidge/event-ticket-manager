@@ -26,8 +26,11 @@ Mevcut `.env` dosyasının üzerine yazmayın. macOS/Linux için kopyalama komut
 MongoDB, transaction desteği için tek düğümlü replica set kullanır; yalnız loopback'e açıktır.
 Docker hazır değilse `docker compose ps` ile healthy durumunu kontrol edin.
 
-Seed mevcut hesapları, parolaları ve etkinliklerin bilet bilgilerini değiştirmez; altı yerleşim ve
-hazır koltuklu demo ekler; demo kapakları eksikse fotoğraf URL'lerini tamamlar.
+Temiz seed sekiz etkinlik oluşturur: **altı koltuklu**, iki koltuk seçimsiz
+(Seramikle ilk temas ve Çağdaş bakışlar). Blok fiyatları ve yerleşimler hazırdır.
+Eski seed'in boş ve gelecekteki demoları koltukluya dönüştürülür; rezervasyon geçmişi,
+aktif tutma veya kapalı/geçmiş etkinlik varsa kayıt korunur ve atlandığı raporlanır.
+Mevcut hesaplar/parolalar korunur; demo kapakları eksikse fotoğraf URL'leri tamamlanır.
 Mevcut yüklenen görseller korunur. [Görsel kaynakları ve davranış](docs/demo-images.md).
 Seed hesabının e-postasını değiştirip seed'i yeniden çalıştırmak,
 yapılandırmadaki eski adres için yeni örnek hesap oluşturabilir.
@@ -56,7 +59,7 @@ npm run build
 npm run test:e2e
 ```
 
-- Gerçek MongoDB üzerinde **48 birim + 46 API entegrasyon testi**.
+- Gerçek MongoDB üzerinde **48 birim + 48 API entegrasyon testi**.
 - Chrome masaüstü/mobil emülasyonunda **24 uçtan uca test**.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.

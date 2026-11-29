@@ -2,8 +2,10 @@
 
 ## Kullanım
 
-1. `npm run seed` altı yerleşim ve **Demo: Bloklu spor buluşması** etkinliğini ekler;
-   mevcut hesap/etkinlikleri değiştirmez. Demo A Blok 1000 TL, J Blok 500 TL, diğer bloklar 750 TL'dir.
+1. `npm run seed` altı yerleşim ve sekiz örnek etkinlik ekler: altısı koltuklu; yalnız
+   Seramikle ilk temas ve Çağdaş bakışlar koltuk seçimsizdir. Eski boş, aktif ve gelecekteki
+   seed demoları koltukluya dönüşür; kilitli/geçmiş kayıtlar korunarak raporlanır.
+   **Demo: Bloklu spor buluşması** için A Blok 1000 TL, J Blok 500 TL, diğer bloklar 750 TL'dir.
 2. Admin etkinlik formunda kategori ve **Koltuklu** katılım biçimini seçer.
 3. Mekâna uygun şablon tüm yerleşimler arasından seçilir; her bloğa TL fiyatı ve bilet açıklaması girilir.
 4. Kullanıcı blok planı veya Blok seç alanıyla bölüme geçer, istediği koltukları seçer.
