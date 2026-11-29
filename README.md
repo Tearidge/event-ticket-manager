@@ -66,7 +66,7 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 - Etkinlik iptalinde gerekçe yalnız aktif rezervasyon varsa zorunlu; aktif rezervasyonsuz iptal doğrudan yapılır.
 - Etkinlik başına tek JPEG/PNG/WebP görseli (en fazla 2 MB); admin formunda yükleme,
   önizleme, değiştirme/kaldırma; kart ve detayda gösterim. MongoDB'de atomik kayıt; ek paket yok.
-- #EBE2CC / #DED6C1 / #CFC6B1 / #B7B09E paleti, ayrı kart yüzeyleri ve hafif gölge;
+- #F4BAA3 / #F4F0E2 / #A6C8E2 / #619DC6 paleti, ayrı kart yüzeyleri ve hafif gölge;
   dolgulu arama kontrolleri. Keşfet bağlantısı kaldırıldı; logo ana sayfaya döner.
 - Para alınmış kabul edilir. Gerçek ödeme, iade işlemi veya iade takibi yoktur.
   İptalde kaydedilmiş tutarın iade edileceği bildirilir.

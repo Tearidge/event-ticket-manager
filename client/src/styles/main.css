@@ -140,7 +140,7 @@ strong {
 }
 .site-header {
   border-bottom:1px solid var(--line);
-  background:var(--palette-stone)
+  background:var(--palette-salmon)
 }
 .nav-inner {
   max-width:1240px;
@@ -244,7 +244,7 @@ strong {
   border:1px solid var(--line);
   border-radius:50%;
   margin-right:30px;
-  background:var(--surface);
+  background:var(--palette-salmon);
   letter-spacing:-.6px
 }
 .header-stamp strong {
@@ -394,7 +394,7 @@ input[type=radio] {
   --ink:var(--card-ink);
   --muted:var(--card-muted);
   --primary:var(--card-muted);
-  --line:var(--palette-taupe);
+  --line:#7da3bf;
   --danger:#8c3139;
   --surface:var(--card);
   box-shadow:0 4px 14px #00000026;
@@ -452,23 +452,23 @@ input[type=radio] {
 }
 .image-remove { margin-top:16px }
 .event-cover.music {
-  background:var(--palette-taupe);
+  background:var(--palette-salmon);
   color:var(--primary-dark)
 }
 .event-cover.tech {
-  background:var(--palette-stone);
-  color:var(--primary)
+  background:var(--palette-blue);
+  color:var(--primary-dark)
 }
 .event-cover.art {
-  background:var(--palette-taupe);
-  color:var(--palette-cream)
+  background:var(--palette-salmon);
+  color:var(--primary)
 }
 .event-cover.stage {
-  background:var(--palette-stone);
+  background:var(--palette-blue);
   color:var(--primary)
 }
 .event-cover.workshop {
-  background:var(--palette-sand);
+  background:var(--palette-salmon);
   color:var(--primary)
 }
 .cover-caption {
@@ -669,7 +669,7 @@ textarea {
 }
 select {
   appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%235e584a' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23355067' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat:no-repeat;
   background-position:right 12px center;
   padding-right:36px
