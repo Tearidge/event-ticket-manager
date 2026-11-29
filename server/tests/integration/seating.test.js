@@ -51,6 +51,54 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
   });
   afterAll(async () => { await system?.close(); });
 
+  it('aktif tutma ve rezervasyon geçmişi mekânı kilitler; admin detayı kilidi açıklar', async () => {
+    const { event, input } = await assigned();
+    let detail = (await admin.agent.get(`/api/admin/events/${event.id}`)).body;
+    expect(detail.editRestrictions).toMatchObject({ locked: false, editable: true });
+    const held = (await hold(user, event, ['A-R1-S1'])).body;
+    detail = (await admin.agent.get(`/api/admin/events/${event.id}`)).body;
+    expect(detail.editRestrictions).toMatchObject({ locked: true, reason: 'active-hold' });
+    await expect(system.events.update(admin.user, event.id, { ...input, location: 'Yeni mekân' })).rejects.toMatchObject({ code: 'EVENT_LOCKED', status: 409 });
+    const reservation = (await confirm(user, event, held.id)).body;
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, location: 'Yeni mekân' })).body.error.code).toBe('EVENT_LOCKED');
+    expect((await system.repositories.events.get(event.id)).location).toBe(event.location);
+    expect((await system.repositories.reservations.get(reservation.id)).location).toBe(event.location);
+    await send(user, 'post', `/api/reservations/${reservation.id}/cancel`);
+    expect((await admin.agent.get(`/api/admin/events/${event.id}`)).body.editRestrictions.reason).toBe('reservation-history');
+    expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, location: 'Yeni mekân' })).body.error.code).toBe('EVENT_LOCKED');
+  });
+  it.each([0, 1000])('başlangıçtan %i ms sonra arşivleme satış geçmişini korur, iptal/iade üretmez', async offset => {
+    const { event } = await assigned();
+    const held = (await hold(user, event, ['A-R1-S1'])).body;
+    const reservation = (await confirm(user, event, held.id)).body;
+    await hold(other, event, ['J-R1-S1']);
+    now = new Date(new Date(event.startsAt).getTime() + offset);
+    expect((await send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Geç iptal' })).body.error.code).toBe('EVENT_STARTED');
+    const result = await send(admin, 'delete', `/api/admin/events/${event.id}`, { reason: 'Arşive alındı' });
+    expect(result.body).toEqual({ removed: true, cancelled: false, archived: true });
+    expect((await send(admin, 'delete', `/api/admin/events/${event.id}`, { reason: 'Tekrar' })).body).toEqual(result.body);
+    const current = await system.repositories.reservations.get(reservation.id);
+    expect(current.status).toBe('confirmed');
+    expect(current.seats).toEqual(reservation.seats);
+    expect(current.cancelledAt).toBeUndefined();
+    const archived = await system.repositories.events.get(event.id);
+    expect(archived.status).toBe('removed');
+    expect(archived.ticketTypes[0].reserved).toBe(1);
+    expect(await system.models.SeatAllocation.countDocuments({ status: 'reserved' })).toBe(1);
+    expect(await system.models.SeatAllocation.countDocuments({ status: 'held' })).toBe(0);
+    expect(await system.models.SeatHold.countDocuments({ status: 'active' })).toBe(0);
+    expect(await system.models.Notification.countDocuments()).toBe(0);
+    expect((await request(app).get(`/api/events/${event.id}`)).status).toBe(404);
+    expect((await admin.agent.get(`/api/admin/events/${event.id}`)).body.editRestrictions.editable).toBe(false);
+  });
+  it('başlamış rezervasyonsuz etkinlik de fiziksel silinmeden arşivlenir', async () => {
+    const { event } = await assigned();
+    now = new Date(event.startsAt);
+    expect((await send(admin, 'delete', `/api/admin/events/${event.id}`)).body.archived).toBe(true);
+    expect((await system.repositories.events.get(event.id)).status).toBe('removed');
+    expect(await system.models.Notification.countDocuments()).toBe(0);
+  });
+
   it('temiz seed iki koltuk seçimsiz ve altı koltuklu etkinlik oluşturur; tekrarı düzenlemeleri korur', async () => {
     expect((await seedDemoFixtures(system, admin.user, now)).created).toBe(7);
     await seedAssignedDemo(system, admin.user, now);

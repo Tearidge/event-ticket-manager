@@ -52,6 +52,67 @@ test('arama, sol/mobil filtre ve boş durum', async ({ page }, testInfo) => {
   await page.screenshot({ path: `test-results/home-${testInfo.project.name}.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test('geçersiz tarih URL filtreleri ekranı çökertmeden temizlenir', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  for (const query of ['toDate=abc', 'fromDate=2027-02-30&toDate=abc', 'fromDate=2028-03-01&toDate=2028-02-29']) {
+    await page.goto('/?' + query);
+    await expect(page.getByRole('heading', { name: 'Unutulmaz Anlar, Bir Tık Uzağında' })).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.has('toDate')).toBe(false);
+    await expect(page.getByRole('heading', { name: 'Sayfa görüntülenemedi' })).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('rezervasyonlu admin formunda alanlar kilitli; açıklama değişikliği kilitli değerleri korur', async ({ page }, testInfo) => {
+  await system.reservations.create(user, { eventId: event.id, ticketTypeId: event.ticketTypes[0].id, quantity: 1 }, randomUUID());
+  await login(page, 'admin');
+  await page.goto(`/yonetim/etkinlikler/${event.id}/duzenle`);
+  await expect(page.getByRole('status')).toContainText('Rezervasyon geçmişi');
+  for (const label of ['Tarih ve saat', 'Mekân', 'Katılım biçimi', 'Bilet adı', 'Fiyat (TL)']) await expect(page.getByLabel(label, { exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Bilet seçeneği ekle', exact: true })).toBeDisabled();
+  await page.screenshot({ path: `test-results/locked-admin-${testInfo.project.name}.png`, fullPage: true });
+  await page.locator('textarea[name="description"]').fill('Rezervasyonlu etkinlik için düzenlenen yeni açıklama metni.');
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  await expect(page).toHaveURL('/yonetim');
+  const current = await system.repositories.events.get(event.id);
+  expect(current.location).toBe(event.location);
+  expect(new Date(current.startsAt)).toEqual(new Date(event.startsAt));
+  expect(current.description).toContain('düzenlenen yeni açıklama');
+});
+
+test('aktif tutmalı koltuklu admin formunda şablon ve blok fiyatı kilitli, bilet açıklaması düzenlenebilir', async ({ page }) => {
+  const administrator = await system.repositories.users.findByEmail(email('admin'));
+  const demo = await seedAssignedDemo(system, administrator);
+  await system.seating.hold(user, demo.id, ['A-R1-S1']);
+  await login(page, 'admin');
+  await page.goto(`/yonetim/etkinlikler/${demo.id}/duzenle`);
+  await expect(page.getByRole('status')).toContainText('Aktif koltuk tutma');
+  await expect(page.getByLabel('Şablon', { exact: true })).toBeDisabled();
+  await expect(page.getByLabel('A Blok fiyatı (TL)', { exact: true })).toBeDisabled();
+  await page.getByLabel('A Blok bilet açıklaması', { exact: true }).fill('Ön blok için güncellenmiş açıklama.');
+  await page.getByRole('button', { name: 'Değişiklikleri kaydet', exact: true }).click();
+  await expect(page).toHaveURL('/yonetim');
+  const current = await system.repositories.events.get(demo.id);
+  expect(current.ticketTypes[0].priceMinor).toBe(100000);
+  expect(current.ticketTypes[0].description).toBe('Ön blok için güncellenmiş açıklama.');
+});
+
+test('geçmiş etkinlik arşivlenirken rezervasyon ve bildirim geçmişi değişmez', async ({ page }) => {
+  const reservation = await system.reservations.create(user, { eventId: event.id, ticketTypeId: event.ticketTypes[0].id, quantity: 1 }, randomUUID());
+  await system.models.Event.updateOne({ _id: event.id }, { $set: { startsAt: new Date(Date.now() - 1000) } });
+  await login(page, 'admin'); await page.goto('/yonetim');
+  await page.getByRole('button', { name: 'Arşivle', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/İptal veya iade bildirimi oluşturulmaz/)).toBeVisible();
+  await dialog.getByLabel('Gerekçe', { exact: false }).fill('Program arşivi');
+  await dialog.getByRole('button', { name: 'Arşivle', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Etkinlik arşivlendi');
+  expect((await system.repositories.reservations.get(reservation.id)).status).toBe('confirmed');
+  expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(1);
+  expect(await system.models.Notification.countDocuments()).toBe(0);
+});
 test('referans arama alanında popüler etiketler yoktur; arama ve geri gezinme çalışır', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Unutulmaz Anlar, Bir Tık Uzağında' })).toBeVisible();

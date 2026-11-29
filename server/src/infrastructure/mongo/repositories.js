@@ -77,6 +77,9 @@ export function createRepositories(models, session = null) {
       finish: (id, status, reason, now) => Event.updateOne({ _id: id }, {
         $set: { status, reason, finishedAt: now, 'ticketTypes.$[].reserved': 0 },
       }, opts),
+      archive: (id, reason, now) => Event.updateOne({ _id: id }, {
+        $set: { status: 'removed', reason, finishedAt: now },
+      }, opts),
       remove: id => Event.deleteOne({ _id: id }, opts),
     },
     templates: {
@@ -109,6 +112,7 @@ export function createRepositories(models, session = null) {
         if (result.modifiedCount !== count) throw new AppError('HOLD_EXPIRED', 'Koltuk tutma süresi doldu. Yeniden seçim yapın.', 409);
       },
       releaseHold: holdId => SeatAllocation.deleteMany({ holdId, status: 'held' }, opts),
+      releaseHeldForEvent: eventId => SeatAllocation.deleteMany({ eventId, status: 'held' }, opts),
       releaseReservation: reservationId => SeatAllocation.deleteMany({ reservationId, status: 'reserved' }, opts),
       removeForEvent: eventId => SeatAllocation.deleteMany({ eventId }, opts),
     },

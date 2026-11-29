@@ -2,7 +2,7 @@ import { assertActiveFuture, fail, requireAdmin } from './errors.js';
 import { formatRefund } from './reservations.js';
 import { blockCapacity } from '../../../shared/seating.js';
 
-export function createEventService({ events, reservations, templates, runInTransaction, clock }) {
+export function createEventService({ events, reservations, templates, holds, runInTransaction, clock }) {
   const materialize = async (input, current) => {
     const { templateId, blockPrices, ...data } = input;
     if ((input.bookingMode ?? 'quantity') === 'quantity') return { ...data, bookingMode: 'quantity', seatingPlan: null };
@@ -32,29 +32,36 @@ export function createEventService({ events, reservations, templates, runInTrans
   const finish = async (actor, id, reason, target) => {
     requireAdmin(actor);
     return runInTransaction(async repos => {
+      const now = clock();
       const event = await repos.events.get(id);
       if (!event) fail('NOT_FOUND', 'Etkinlik bulunamadı.', 404);
       if (event.status === target || event.status === 'removed') {
+        if (event.status === 'removed' && new Date(event.startsAt) <= now) return { removed: true, cancelled: false, archived: true };
         return { removed: event.status === 'removed', cancelled: true };
       }
       const history = await repos.reservations.hasForEvent(id);
-      if (target === 'removed' && !history) {
+      const archive = target === 'removed' && new Date(event.startsAt) <= now;
+      if (target === 'removed' && !history && !archive) {
         await repos.holds?.cancelForEvent(id);
         await repos.allocations?.removeForEvent(id);
         await repos.events.remove(id);
         return { removed: true };
       }
-      if (target === 'cancelled') assertActiveFuture(event, clock());
-      const active = await repos.reservations.listForEvent(id, 'confirmed');
+      if (target === 'cancelled') assertActiveFuture(event, now);
+      const active = archive ? [] : await repos.reservations.listForEvent(id, 'confirmed');
       const reasonRequired = target === 'removed' ? history : active.length > 0;
       const normalizedReason = typeof reason === 'string' ? reason.trim() : '';
       if (reasonRequired && !normalizedReason) {
         fail('REASON_REQUIRED', 'Aktif rezervasyonlu iptal veya rezervasyon geçmişi bulunan silme için gerekçe yazın.');
       }
       if (normalizedReason.length > 500) fail('INVALID_REASON', 'Gerekçe en fazla 500 karakter olabilir.');
-      const now = clock();
-      await repos.events.finish(id, target, normalizedReason, now);
+      if (archive) await repos.events.archive(id, normalizedReason, now);
+      else await repos.events.finish(id, target, normalizedReason, now);
       await repos.holds?.cancelForEvent(id);
+      if (archive) {
+        await repos.allocations?.releaseHeldForEvent(id);
+        return { removed: true, cancelled: false, archived: true };
+      }
       await repos.allocations?.removeForEvent(id);
       await repos.reservations.cancelForEvent(id, normalizedReason, now);
       await repos.notifications.add(active.map(r => ({
@@ -75,6 +82,12 @@ export function createEventService({ events, reservations, templates, runInTrans
       if (admin) requireAdmin(actor);
       const event = await (admin ? events.get(id) : events.getPublic(id));
       if (!event) fail('NOT_FOUND', 'Etkinlik bulunamadı.', 404);
+      if (admin) {
+        const [history, held] = await Promise.all([reservations.hasForEvent(id), holds?.hasActive(id, clock())]);
+        return { ...event, editRestrictions: { locked: Boolean(history || held),
+          reason: history ? 'reservation-history' : held ? 'active-hold' : null,
+          editable: event.status === 'active' && new Date(event.startsAt) > clock() } };
+      }
       return event;
     },
     async create(actor, input) {
@@ -99,10 +112,11 @@ export function createEventService({ events, reservations, templates, runInTrans
         const hasHold = await repos.holds?.hasActive(id, clock());
         if (hasHistory || hasHold) {
           if (new Date(event.startsAt).getTime() !== new Date(data.startsAt).getTime() ||
+              event.location !== data.location ||
               (event.bookingMode ?? 'quantity') !== data.bookingMode ||
               JSON.stringify(event.seatingPlan ?? null) !== JSON.stringify(data.seatingPlan ?? null) ||
               event.ticketTypes.length !== data.ticketTypes.length) {
-            fail('EVENT_LOCKED', 'Rezervasyon veya aktif koltuk tutma varken tarih, model ve yerleşim değiştirilemez.', 409);
+            fail('EVENT_LOCKED', 'Rezervasyon veya aktif koltuk tutma varken tarih, mekân, model ve yerleşim değiştirilemez.', 409);
           }
           for (const old of event.ticketTypes) {
             const next = data.ticketTypes.find(t => t.id === old.id);

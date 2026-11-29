@@ -53,10 +53,10 @@ E-posta doğrulama veya e-postayla şifre sıfırlama servisi yoktur.
 | GET `/events/:id` | Herkes | Aktif etkinlik; iptal/kaldırma sonrası 404 |
 | GET `/events/:id/image` | Herkes/admin | Aktif etkinliğin görseli; kapalı etkinliklerde yalnız admin |
 | GET `/admin/events` | Admin | Tüm durumlar |
-| GET `/admin/events/:id` | Admin | Durum ve kaldırma gerekçesi dahil |
+| GET `/admin/events/:id` | Admin | Durum, gerekçe ve `editRestrictions:{locked,reason,editable}` dahil |
 | POST `/admin/events` | Admin | Etkinlik oluştur |
 | PATCH `/admin/events/:id` | Admin | Tüm düzenlenebilir form alanlarını gönder |
-| DELETE `/admin/events/:id` | Admin | `{reason?}`; geçmiş varsa gerekçe zorunlu |
+| DELETE `/admin/events/:id` | Admin | `{reason?}`; geçmiş varsa gerekçe zorunlu; başlamış etkinlik arşivlenir |
 | POST `/admin/events/:id/cancel` | Admin | `{reason?}`; yalnız aktif rezervasyon varsa gerekçe zorunlu |
 | GET `/admin/events/:id/reservations` | Admin | Rezervasyon kayıtları ve tutarlar |
 
@@ -95,6 +95,19 @@ Aktif rezervasyonsuz etkinlik iptalinde `{}` yeterlidir; geçmişte iptal edilmi
 rezervasyon olması gerekçe gerektirmez. Silmede rezervasyon geçmişi varsa gerekçe
 zorunluluğu devam eder. Onay penceresi açıkken yeni rezervasyon gelirse backend
 gerekçe ister; arayüz gerekçe alanını aynı pencerede açar.
+
+Başlangıç saatine ulaşmış etkinlikte DELETE fiziksel silme veya rezervasyon iptali
+yapmaz: `{removed:true,cancelled:false,archived:true}` döner. Durum removed olur;
+rezervasyonlar, fiyat/koltuk snapshot'ları, satılan adetler ve reserved tahsisler korunur.
+Aktif tutmalar kapatılıp held tahsisler temizlenir; iptal/iade bildirimi üretilmez.
+Rezervasyon geçmişi varsa arşiv gerekçesi de zorunludur. İptal ucu, başlamış aktif
+etkinlikte EVENT_STARTED döndürmeye devam eder. Gelecekteki silme/iptal kuralları korunur.
+
+Rezervasyon geçmişi (iptal edilmiş kayıt dahil) veya aktif tutma varsa location da
+tarih/model/yerleşim/fiyat gibi kilitlidir; değiştirme girişimi `409 EVENT_LOCKED` olur.
+Admin detayındaki reason `reservation-history`, `active-hold` veya null'dır; editable
+yalnız aktif ve gelecekteki etkinliklerde true'dur. Arayüz bu anlık bilgiyle alanları
+devre dışı bırakır; kaydetme anındaki kesin kontrol backend transaction'ındadır.
 
 ## Rezervasyonlar ve bildirimler
 

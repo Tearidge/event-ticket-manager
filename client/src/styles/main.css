@@ -28,6 +28,9 @@ button:disabled {
   cursor:not-allowed;
   opacity:.55
 }
+.event-form input:disabled,.event-form select:disabled,.event-form textarea:disabled { cursor:not-allowed; background:#e9eeee; color:#596565; border-color:var(--line); opacity:1 }
+#event-lock-help { background:var(--primary-light); border-left:3px solid var(--primary); border-radius:8px; padding:16px 20px }
+.event-form-fields { border:0; padding:0; margin:0; min-width:0; display:contents }
 button,a {
   touch-action:manipulation
 }

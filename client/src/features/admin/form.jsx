@@ -18,6 +18,8 @@ export function AdminEventForm() {
 }
 function EventForm({ event, templates }) {
   const navigate = useNavigate();
+  const locked = Boolean(event?.editRestrictions?.locked);
+  const editable = event?.editRestrictions?.editable !== false;
   const [category, setCategory] = useState(event?.category ?? 'Müzik');
   const [mode, setMode] = useState(event?.bookingMode ?? 'quantity');
   const [templateId, setTemplateId] = useState(event?.seatingPlan?.templateId ?? '');
@@ -57,7 +59,8 @@ function EventForm({ event, templates }) {
       const body = {
         ...values, category, bookingMode: mode, ...booking,
         ...(imageChange !== undefined ? { image: imageChange } : {}),
-        startsAt: new Date(values.startsAt + ':00+03:00').toISOString(),
+        location: locked ? event.location : values.location,
+        startsAt: locked ? event.startsAt : new Date(values.startsAt + ':00+03:00').toISOString(),
       };
       await api('/admin/events' + (event ? '/' + event.id : ''), { method: event ? 'PATCH' : 'POST', body });
       navigate('/yonetim');
@@ -68,9 +71,12 @@ function EventForm({ event, templates }) {
     <header className="page-heading">
       <span className="eyebrow">PROGRAMINI ŞEKİLLENDİR</span>
       <h1>{event ? 'Etkinliği düzenle' : 'Yeni etkinlik'}</h1>
-      <p className="muted">Rezervasyon veya aktif koltuk tutma varken tarih, yerleşim ve fiyatlar korunur. Bilet açıklamaları düzenlenebilir.</p>
+      <p className="muted">Rezervasyon veya aktif koltuk tutma varken tarih, mekân, yerleşim ve fiyatlar korunur. Bilet açıklamaları düzenlenebilir.</p>
+      {locked && <p className="message" id="event-lock-help" role="status">{event.editRestrictions.reason === 'reservation-history' ? 'Rezervasyon geçmişi bulunduğu için' : 'Aktif koltuk tutma bulunduğu için'} tarih, mekân, katılım biçimi, şablon, bilet adı ve fiyatlar kilitli. Açıklama ve görseli düzenleyebilirsin.</p>}
+      {!editable && <p className="message" role="status">Başlamış veya yayına kapalı etkinlik düzenlenemez.</p>}
     </header>
     <form className="event-form" onSubmit={submit}>
+      <fieldset className="event-form-fields" disabled={!editable}>
       <section className="surface form-section">
         <h2>Etkinlik bilgileri</h2>
         <label className="field">Başlık<input name="title" minLength={3} maxLength={120} defaultValue={event?.title} required /></label>
@@ -81,18 +87,18 @@ function EventForm({ event, templates }) {
             </select>
           </div>
           <div className="field"><label htmlFor="event-start">Tarih ve saat</label>
-            <input id="event-start" type="datetime-local" name="startsAt" aria-describedby="event-start-help" defaultValue={event ? localDateTime(event.startsAt) : ''} required />
+            <input id="event-start" type="datetime-local" name="startsAt" disabled={locked} aria-describedby={locked ? 'event-start-help event-lock-help' : 'event-start-help'} defaultValue={event ? localDateTime(event.startsAt) : ''} required />
             <small id="event-start-help">İstanbul saati (UTC+03:00)</small>
           </div>
         </div>
-        <label className="field">Mekân<input name="location" minLength={3} maxLength={200} defaultValue={event?.location} required /></label>
+        <label className="field">Mekân<input name="location" disabled={locked} aria-describedby={locked ? 'event-lock-help' : undefined} minLength={3} maxLength={200} defaultValue={event?.location} required /></label>
         <label className="field">Açıklama<textarea name="description" minLength={20} maxLength={4000} rows={5} defaultValue={event?.description} required /></label>
       </section>
       <ImagePicker imageUrl={event?.imageUrl} onChange={setImageChange} onProcessing={setImageLoading} />
       <section className="surface form-section">
         <h2>Rezervasyon modeli</h2>
         <div className="field"><label htmlFor="booking-mode">Katılım biçimi</label>
-          <select id="booking-mode" value={mode} onChange={e => setMode(e.target.value)}>
+          <select id="booking-mode" disabled={locked} aria-describedby={locked ? 'event-lock-help' : undefined} value={mode} onChange={e => setMode(e.target.value)}>
             <option value="quantity">Koltuk seçimsiz</option>
             <option value="assigned">Koltuklu</option>
           </select>
@@ -102,7 +108,7 @@ function EventForm({ event, templates }) {
       {mode === 'assigned' ? <section className="surface form-section">
         <h2>Koltuk şablonu ve blok fiyatları</h2>
         <div className="field"><label htmlFor="seating-template">Şablon</label>
-          <select id="seating-template" value={effectiveTemplateId ?? ''} required onChange={e => { setTemplateId(e.target.value); setPrices({}); }}>
+          <select id="seating-template" disabled={locked} aria-describedby={locked ? 'event-lock-help' : undefined} value={effectiveTemplateId ?? ''} required onChange={e => { setTemplateId(e.target.value); setPrices({}); }}>
             <option value="">Şablon seçin</option>
             {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             {template && !templates.some(t => t.id === effectiveTemplateId) && <option value={effectiveTemplateId}>{template.name} (etkinlik kopyası)</option>}
@@ -115,7 +121,7 @@ function EventForm({ event, templates }) {
           <div className="block-pricing-grid">{template.blocks.map(block => <fieldset className="ticket-form" key={block.id}>
             <legend>{block.name}</legend>
             <p className="muted">{block.rows} sıra × {block.seatsPerRow} koltuk · {block.rows * block.seatsPerRow} kişilik</p>
-            <label className="field">{block.name} fiyatı (TL)<input inputMode="decimal" value={prices[block.id]?.price ?? ''} onChange={e => updatePrice(block, 'price', e.target.value)} placeholder="1000,00" required /></label>
+            <label className="field">{block.name} fiyatı (TL)<input disabled={locked} aria-describedby={locked ? 'event-lock-help' : undefined} inputMode="decimal" value={prices[block.id]?.price ?? ''} onChange={e => updatePrice(block, 'price', e.target.value)} placeholder="1000,00" required /></label>
             <div className="field"><label htmlFor={'block-description-' + block.id}>{block.name} bilet açıklaması</label><textarea id={'block-description-' + block.id} maxLength={1000} rows={2} value={prices[block.id]?.description ?? block.description ?? ''} onChange={e => updatePrice(block, 'description', e.target.value)} /></div>
           </fieldset>)}</div>
         </>}
@@ -124,19 +130,20 @@ function EventForm({ event, templates }) {
         {tickets.map((t, index) => <fieldset className="ticket-form" key={t.id ?? index}>
           <legend>Bilet seçeneği {index + 1}</legend>
           <div className="form-row">
-            <label className="field">Bilet adı<input value={t.name} onChange={e => update(index, 'name', e.target.value)} minLength={2} maxLength={50} required /></label>
-            <label className="field">Fiyat (TL)<input inputMode="decimal" value={t.price} onChange={e => update(index, 'price', e.target.value)} placeholder="650,00" required /></label>
+            <label className="field">Bilet adı<input disabled={locked} aria-describedby={locked ? 'event-lock-help' : undefined} value={t.name} onChange={e => update(index, 'name', e.target.value)} minLength={2} maxLength={50} required /></label>
+            <label className="field">Fiyat (TL)<input disabled={locked} aria-describedby={locked ? 'event-lock-help' : undefined} inputMode="decimal" value={t.price} onChange={e => update(index, 'price', e.target.value)} placeholder="650,00" required /></label>
             <label className="field">Kapasite<input type="number" min={Math.max(1, t.reserved ?? 0)} max={100000} value={t.capacity} onChange={e => update(index, 'capacity', e.target.value)} required /></label>
           </div>
           <div className="field"><label htmlFor={'ticket-description-' + index}>Bilet açıklaması</label><textarea id={'ticket-description-' + index} maxLength={1000} rows={2} value={t.description ?? ''} onChange={e => update(index, 'description', e.target.value)} /></div>
-          {tickets.length > 1 && <button type="button" className="text-button danger-text" onClick={() => setTickets(items => items.filter((_, i) => i !== index))}>Bilet seçeneğini kaldır</button>}
+          {tickets.length > 1 && <button type="button" disabled={locked} className="text-button danger-text" onClick={() => setTickets(items => items.filter((_, i) => i !== index))}>Bilet seçeneğini kaldır</button>}
         </fieldset>)}
-        <button type="button" className="button secondary" onClick={() => setTickets(items => [...items, { name: '', description: '', price: '', capacity: 20 }])}>Bilet seçeneği ekle</button>
+        <button type="button" disabled={locked} className="button secondary" onClick={() => setTickets(items => [...items, { name: '', description: '', price: '', capacity: 20 }])}>Bilet seçeneği ekle</button>
       </section>}
       <ErrorMessage error={error} />
       <div className="form-actions"><Link className="button secondary" to="/yonetim">Vazgeç</Link>
-        <button className="button" disabled={busy || imageLoading || mode === 'assigned' && !template}>{busy ? 'Kaydediliyor…' : event ? 'Değişiklikleri kaydet' : 'Etkinliği oluştur'}</button>
+        <button className="button" disabled={!editable || busy || imageLoading || mode === 'assigned' && !template}>{busy ? 'Kaydediliyor…' : event ? 'Değişiklikleri kaydet' : 'Etkinliği oluştur'}</button>
       </div>
+      </fieldset>
     </form>
   </>;
 }

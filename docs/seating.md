@@ -73,6 +73,8 @@ ticketTypeId/quantity üzerinden iptal edilir. Geçmiş kayıtlar silinmez veya 
   sürümsüz kesinleştirme istekleri kabul edilmez; sayfa yenilenmelidir.
 - Kullanıcı iptalinde koltuklar ve blok sayımları bir kez iade edilir. Etkinlik iptali
   aktif tutmaları kapatır, tahsisleri kaldırır, satışları iptal edip iade bildirimi oluşturur.
+- Başlangıç saatinden itibaren arşivleme satışları iptal etmez: reserved tahsisler ve
+  satılan adetler korunur; yalnız held tahsisler temizlenir. İade bildirimi oluşmaz.
 - Yalnız tutma bulunan ve rezervasyon geçmişi olmayan etkinlik silinince tutmalar da kapatılır.
 - Rezervasyon geçmişi veya aktif tutma varken tarih/model/yerleşim/bilet adı/fiyat kilitlidir.
   Bilet açıklaması düzenlenebilir; önceki tutma ve rezervasyonun snapshot'ı korunur.

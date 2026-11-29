@@ -114,6 +114,19 @@ uygulaması MongoDB session'ını içeride tutar; service'e session nesnesi sız
 
 ## Arayüz
 
+Liste URL'sindeki tarih filtreleri önce biçim ve takvim günü açısından doğrulanır;
+geçersiz veya ters bitiş tarihi ve eski sayfa numarası URL'den replace ile temizlenir.
+Doğrulanmamış tarihte toISOString çağrılmaz. Uygulamanın mevcut Error Boundary'si
+beklenmeyen render hatalarında yenileme ekranı sağlar; filtre temizleme onun yerine geçmez.
+Admin detay servisi editRestrictions döndürür. Form rezervasyon/tutma kilidini gösterir;
+disabled tarih ve mekân değerlerini FormData'dan beklemek yerine kayıtlı değerlerle
+gönderir. Backend eşzamanlı değişikliklere karşı kilitleri transaction içinde tekrar denetler.
+
+Başlamış etkinliği arşivlemek mevcut removed durumuyla temsil edilir; yeni durum
+eklenmez. Repository'deki archive, finish'ten ayrı olarak satış sayaçlarını korur.
+Arşivleme rezervasyonları değiştirmez veya bildirim oluşturmaz. Başlangıç sınırı,
+koltuk tahsislerinin korunması ve tekrarlı istek davranışı gerçek Mongo testlerindedir.
+
 Üst gezinmenin altında `ibe-main` referansından alınan geniş fotoğraflı arama alanı,
 masaüstünde solda kategori/tarih filtreleri,
 mobilde açılır filtre paneli. Yakınlık ve ortak yüzeylerle bilgi grupları; kart, buton,

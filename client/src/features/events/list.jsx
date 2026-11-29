@@ -5,9 +5,13 @@ import { categories, dayNumber, monthName, money } from '../../lib/format.js';
 import { Empty, ErrorMessage, Loading, Pagination, useLoad } from '../../components/common.jsx';
 import { EventCover } from './cover.jsx';
 import { SearchHero } from './search-hero.jsx';
+import { sanitizeDateFilters } from './date-filters.js';
 
 export function EventList() {
-  const [params, setParams] = useSearchParams(); const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rawParams, setParams] = useSearchParams(); const [filtersOpen, setFiltersOpen] = useState(false);
+  const params = sanitizeDateFilters(rawParams);
+  const rawQuery = rawParams.toString(); const cleanQuery = params.toString();
+  useEffect(() => { if (rawQuery !== cleanQuery) setParams(new URLSearchParams(cleanQuery), { replace: true }); }, [rawQuery, cleanQuery, setParams]);
   const [search, setSearch] = useState(params.get('search') ?? '');
   const searchParam = params.get('search') ?? '';
   useEffect(() => { setSearch(searchParam); }, [searchParam]);
