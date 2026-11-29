@@ -26,8 +26,10 @@ Mevcut `.env` dosyasının üzerine yazmayın. macOS/Linux için kopyalama komut
 MongoDB, transaction desteği için tek düğümlü replica set kullanır; yalnız loopback'e açıktır.
 Docker hazır değilse `docker compose ps` ile healthy durumunu kontrol edin.
 
-Seed mevcut hesapları, parolaları ve etkinlikleri değiştirmez; altı örnek yerleşim ve
-hazır koltuklu demo ekler. Seed hesabının e-postasını değiştirip seed'i yeniden çalıştırmak,
+Seed mevcut hesapları, parolaları ve etkinliklerin bilet bilgilerini değiştirmez; altı yerleşim ve
+hazır koltuklu demo ekler; demo kapakları eksikse fotoğraf URL'lerini tamamlar.
+Mevcut yüklenen görseller korunur. [Görsel kaynakları ve davranış](docs/demo-images.md).
+Seed hesabının e-postasını değiştirip seed'i yeniden çalıştırmak,
 yapılandırmadaki eski adres için yeni örnek hesap oluşturabilir.
 
 ## Beş dakikalık demo
@@ -43,7 +45,8 @@ Kategoriler mekân şablonlarını sınırlandırmaz. Koltuk seçimsiz etkinlikt
 açıklama, fiyat ve kontenjan belirlenir. Görsel yükleme JPEG/PNG/WebP ve en fazla 2 MB'dır.
 Hesabım ekranında ad/e-posta/şifre değişir; e-posta ve şifre değişikliği mevcut şifreyi
 ister, diğer oturumları kapatır. Para alınmış kabul edilir; iptalde iade edileceği bildirilir.
-Demo planları gerçek mekânların resmi koltuk planları değildir.
+Rezervasyonlarım kartlarında etkinliğin güncel görseli de gösterilir; görsel yoksa kategori
+çizimi kullanılır. Demo planları gerçek mekânların resmi koltuk planları değildir.
 
 ## Doğrulama
 
@@ -53,7 +56,7 @@ npm run build
 npm run test:e2e
 ```
 
-- Gerçek MongoDB üzerinde **48 birim + 44 API entegrasyon testi**.
+- Gerçek MongoDB üzerinde **48 birim + 46 API entegrasyon testi**.
 - Chrome masaüstü/mobil emülasyonunda **24 uçtan uca test**.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.
@@ -78,6 +81,7 @@ yapılabileceği iddia edilmez. Ödeme/harici bildirim için henüz kullanılmay
 - [Genişletilebilirlik ve değişiklik etki analizi](docs/decisions/extensibility.md)
 - [API sözleşmeleri](docs/api.md) · [Koltuk ve tutarlılık modeli](docs/seating.md)
 - [Masaüstü görünümü](docs/screenshots/home-desktop.png) · [Koltuk seçimi](docs/screenshots/seating-desktop.png)
+- [Görselli rezervasyon kartı](docs/screenshots/reservations-desktop.png) · [Mobil örnek](docs/screenshots/reservations-mobile.png)
 
 Üretim derlemesini yerelde açmak için `npm run build`, `APP_ORIGIN=http://localhost:3001`
 ve `npm start` kullanın. Dev için origin tekrar 5173 olmalıdır. Bu yerel HTTP akışında

@@ -2,6 +2,7 @@ import { createSystem } from './composition/create-system.js';
 import { passwords } from './infrastructure/auth/passwords.js';
 import { seedTemplates } from './infrastructure/mongo/template-fixtures.js';
 import { seedAssignedDemo } from './infrastructure/mongo/demo-event.js';
+import { seedDemoImages } from './infrastructure/mongo/demo-images.js';
 
 const system = await createSystem(process.env.MONGODB_URI);
 try {
@@ -36,5 +37,6 @@ try {
       ticketTypes: [{ name: 'Genel giriş', priceMinor, capacity: 80 }, { name: 'Destek bileti', priceMinor: priceMinor + 20000, capacity: 20 }] });
   }
   await seedAssignedDemo(system, admin);
-  console.log('Örnek veriler ve koltuklu demo hazır. Hesaplar .env içindeki seed bilgileriyle kullanılabilir. Mevcut kayıtlar değiştirilmedi.');
+  await seedDemoImages(system.models);
+  console.log('Örnek veriler, demo görselleri ve koltuklu demo hazır. Hesaplar .env içindeki seed bilgileriyle kullanılabilir. Mevcut hesaplar, bilet bilgileri ve yüklenen görseller korundu.');
 } finally { await system.close(); }

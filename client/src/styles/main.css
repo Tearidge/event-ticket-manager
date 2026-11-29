@@ -914,6 +914,13 @@ select {
   font-size:1.35rem;
   margin:12px 0
 }
+.reservation.reservation-with-image { display:grid; grid-template-columns:160px minmax(0,1fr) auto; align-items:start }
+.reservation-media { min-width:0 }
+.reservation-media .event-cover { height:150px; border-radius:8px }
+.reservation-main { min-width:0; overflow-wrap:anywhere }
+.reservation-with-image .reservation-actions { align-self:center }
+@media(max-width:1000px) { .reservation.reservation-with-image { grid-template-columns:120px minmax(0,1fr) } .reservation-with-image .reservation-actions { grid-column:2; align-items:flex-start } }
+@media(max-width:760px) { .reservation.reservation-with-image { grid-template-columns:minmax(0,1fr) } .reservation-media .event-cover { height:180px } .reservation-with-image .reservation-actions { grid-column:1 } }
 .reservation p {
   margin-bottom:6px;
   font-size:.875rem

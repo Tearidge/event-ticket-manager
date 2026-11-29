@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { createSystem } from '../../src/composition/create-system.js';
 import { createApp } from '../../src/http/app.js';
 import { passwords } from '../../src/infrastructure/auth/passwords.js';
+import { demoImages, seedDemoImages } from '../../src/infrastructure/mongo/demo-images.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 const enabled = Boolean(uri);
@@ -44,6 +45,41 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
     admin = await login('test-admin@example.test'); user = await login(credentials.email); other = await login('test-other@example.test');
   });
   afterAll(async () => { if (system) await system.close(); });
+
+  it('demo URL görselleri liste/detay/rezervasyonda görünür; seed mevcut yüklemeyi değiştirmez', async () => {
+    const input = { ...eventData(), title: demoImages[0].title };
+    const event = (await send(admin, 'post', '/api/admin/events', input)).body;
+    await seedDemoImages(system.models);
+    expect((await request(app).get(`/api/events/${event.id}`)).body.imageUrl).toBe(demoImages[0].url);
+    expect((await request(app).get('/api/events')).body.items[0].imageUrl).toBe(demoImages[0].url);
+    await reserve(user, event);
+    expect((await user.agent.get('/api/me/reservations')).body[0].imageUrl).toBe(demoImages[0].url);
+    const image = { contentType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=' };
+    await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, startsAt: event.startsAt, ticketTypes: event.ticketTypes.map(({ reserved, ...t }) => t), image });
+    await seedDemoImages(system.models);
+    expect((await system.repositories.events.get(event.id)).imageUrl).toContain(`/api/events/${event.id}/image`);
+    const current = (await user.agent.get('/api/me/reservations')).body[0];
+    expect(current.imageUrl).toContain(`/api/me/reservations/${current.id}/image`);
+    await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, startsAt: event.startsAt, ticketTypes: event.ticketTypes.map(({ reserved, ...t }) => t), image: null });
+    expect((await user.agent.get('/api/me/reservations')).body[0].imageUrl).toBeNull();
+    await seedDemoImages(system.models);
+    expect((await user.agent.get('/api/me/reservations')).body[0].imageUrl).toBe(demoImages[0].url);
+  });
+  it('rezervasyon görseli yalnız sahibine açılır; etkinlik iptalinden sonra da görünür', async () => {
+    const image = { contentType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=' };
+    const event = (await send(admin, 'post', '/api/admin/events', { ...eventData(), image })).body;
+    const reservation = (await reserve(user, event)).body;
+    const url = (await user.agent.get('/api/me/reservations')).body[0].imageUrl;
+    expect((await request(app).get(url)).status).toBe(401);
+    expect((await other.agent.get(url)).status).toBe(404);
+    await send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Örnek iptal' });
+    expect((await request(app).get(event.imageUrl)).status).toBe(404);
+    const result = await user.agent.get(url);
+    expect(result.status).toBe(200);
+    expect(result.headers['cache-control']).toBe('private, no-store');
+    expect(result.body.toString('base64')).toBe(image.base64);
+    expect((await user.agent.get('/api/me/reservations')).body[0].id).toBe(reservation.id);
+  });
 
   it('kayıt yalnız user oluşturur; rol enjeksiyonu reddedilir ve parola sızmaz', async () => {
     const agent = request.agent(app);

@@ -159,6 +159,12 @@ yorum, yaş sınırı veya yeni iptal politikası eklenmemiştir; kurallar mevcu
 
 ## Karar: Etkinlik başına tek, sınırlı boyutta raster görsel
 
+Demo kapakları için seed'e özel `image.url` desteği de vardır; binary yükleme varsa
+öncelik ondadır. `imageUrl` okuma sözleşmesi değişmez; genel admin URL girdisi veya
+sunucu taraflı URL indirme eklenmez. Rezervasyon listesi, güncel görsel/kategori bilgisini
+tek toplu etkinlik sorgusuyla ekler. Yüklenen görseli iptal sonrası okumak için rezervasyon
+servisinde sahiplik doğrulayan ayrı uç kullanılır. [Kaynaklar ve sınırlar](../demo-images.md).
+
 - Karar: JPEG/PNG/WebP, en fazla 2 MB; MongoDB etkinlik belgesinde Buffer ve contentType.
 - Gerekçe: Küçük MVP'de yeni paket/servis gerekmez; etkinlik ve görsel tek belgeyle atomik kaydolur.
   `http/images.js` girdi doğrular, Mongo adaptörü base64/Buffer eşlemesini yapar.

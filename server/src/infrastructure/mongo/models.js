@@ -38,7 +38,7 @@ export function createModels(connection) {
     status: { type: String, enum: ['active', 'cancelled', 'removed'], default: 'active', index: true },
     ticketTypes: { type: [ticket], required: true },
     reason: String, finishedAt: Date,
-    image: { contentType: String, data: { type: Buffer, select: false } },
+    image: { contentType: String, data: { type: Buffer, select: false }, url: String },
   }, options);
   const reservation = new Schema({
     userId: { type: String, required: true, index: true },

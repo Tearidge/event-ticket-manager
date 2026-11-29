@@ -102,6 +102,7 @@ gerekçe ister; arayüz gerekçe alanını aynı pencerede açar.
 |---|---|---|
 | POST `/reservations` | User/admin | `{eventId,ticketTypeId,quantity}` → rezervasyon |
 | GET `/me/reservations` | User/admin | Yalnız kendi kayıtları |
+| GET `/me/reservations/:id/image` | Sahibi | Güncel yüklenmiş görsel; etkinlik iptal edilmiş olsa da erişilebilir |
 | POST `/reservations/:id/cancel` | Sahibi | İptal edilmiş/güncel rezervasyon |
 | GET `/me/notifications?page=1` | Sahibi | `{items,unread,page,pages}`, sayfa boyutu 20 |
 | POST `/me/notifications/:id/read` | Sahibi | Okundu işaretli bildirim |
@@ -117,6 +118,12 @@ bildirimi bir para işleminin gerçekleştiğine dair teknik kayıt değildir; g
 iade sağlayıcısı ve iade durum takibi onaylanan MVP dışında tutulmuştur.
 
 ## Bloklu etkinlik ve koltuk tutma
+
+Rezervasyon listesinde ayrıca `category` ve `imageUrl` bulunur. Bunlar etkinliğin güncel
+görsel/kategori bilgisidir; fiyat/koltuk snapshot'ını değiştirmez. Görsel yoksa imageUrl
+null'dır. Yüklenen görselin rezervasyona özel ucu 401/404 sahiplik denetimi ve private,
+no-store cache kuralı kullanır. Seed demo URL'leri doğrudan Pexels'ten gelir; sunucu
+harici URL indirmez. Kaynaklar ve sınırlar: [Demo görselleri](demo-images.md).
 
 | Metot/yol | Erişim | Girdi/sonuç |
 |---|---|---|

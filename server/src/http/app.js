@@ -83,6 +83,10 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   app.delete('/api/admin/events/:id', async (req, res) => res.json(await system.events.remove(req.actor, parse(idSchema, req.params.id), parse(reasonSchema, req.body ?? {}).reason)));
   app.post('/api/reservations', async (req, res) => res.status(201).json(await system.reservations.create(req.actor, parse(reservationSchema, req.body), req.get('idempotency-key'))));
   app.get('/api/me/reservations', async (req, res) => res.json(await system.reservations.list(req.actor)));
+  app.get('/api/me/reservations/:id/image', async (req, res) => {
+    const image = await system.reservations.image(req.actor, parse(idSchema, req.params.id));
+    res.set('Cache-Control', 'private, no-store').type(image.contentType).send(image.bytes);
+  });
   app.post('/api/reservations/:id/cancel', async (req, res) => res.json(await system.reservations.cancel(req.actor, parse(idSchema, req.params.id))));
   app.get('/api/me/notifications', async (req, res) => {
     res.json(await system.notifications.list(req.actor, parse(pageSchema, req.query).page));

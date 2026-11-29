@@ -91,6 +91,7 @@ test('hesap adı ve e-posta güncellenir; yeni e-posta ile tekrar girilir', asyn
   await page.reload();
   await expect(profile.getByLabel('E-posta', { exact: true })).toHaveValue('updated-user@example.test');
   await page.getByRole('button', { name: 'Çıkış', exact: true }).click();
+  await expect(page).toHaveURL(/\/(?:giris)?$/);
   await page.goto('/giris');
   await page.getByLabel('E-posta', { exact: true }).fill(email('user'));
   await page.getByLabel('Parola', { exact: true }).fill(password);
@@ -122,6 +123,7 @@ test('şifre tekrarını ve mevcut şifreyi doğrular; yeni şifreyle giriş yap
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Hesabım', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Çıkış', exact: true }).click();
+  await expect(page).toHaveURL(/\/(?:giris)?$/);
   await page.goto('/giris');
   await page.getByLabel('E-posta', { exact: true }).fill(email('user'));
   await page.getByLabel('Parola', { exact: true }).fill(password);
@@ -131,16 +133,23 @@ test('şifre tekrarını ve mevcut şifreyi doğrular; yeni şifreyle giriş yap
   await page.getByRole('button', { name: 'Giriş yap', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Hesabım', exact: true })).toBeVisible();
 });
-test('giriş, rezervasyon, iptal ve kalıcı bildirim', async ({ page }) => {
+test('giriş, görselli rezervasyon, iptal ve kalıcı bildirim', async ({ page }, testInfo) => {
+  await system.models.Event.updateOne({ _id: event.id }, { $set: { image: { contentType: 'image/png', data: readFileSync('docs/screenshots/home-desktop.png') } } });
   await login(page);
   await page.getByRole('heading', { name: 'Mimari buluşması' }).click();
   await page.getByLabel('Bilet adedi', { exact: true }).fill('2');
   await page.getByRole('button', { name: 'Rezervasyon yap', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Rezervasyonun oluşturuldu' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mimari buluşması' })).toBeVisible();
+  const cover = page.getByAltText('Mimari buluşması etkinlik görseli', { exact: true });
+  await expect(cover).toBeVisible();
+  await expect.poll(() => cover.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Rezervasyonu iptal et', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Rezervasyonu iptal et', exact: true }).click();
   await expect(page.getByText('İptal edildi', { exact: true })).toBeVisible();
+  await expect(cover).toBeVisible();
+  await expect.poll(() => cover.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await page.screenshot({ path: `test-results/reservations-${testInfo.project.name}.png`, fullPage: true });
   await page.getByRole('button', { name: 'Bildirimler', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Bildirim önizlemesi' })).toBeVisible();
   await page.getByRole('link', { name: 'Tüm bildirimler', exact: true }).click();

@@ -9,7 +9,7 @@ const eventPlain = value => {
   const event = plain(value);
   if (event) {
     event.ticketTypes = event.ticketTypes.map(plain);
-    event.imageUrl = event.image?.contentType ? `/api/events/${event.id}/image?v=${new Date(event.updatedAt).getTime()}` : null;
+    event.imageUrl = event.image?.contentType ? `/api/events/${event.id}/image?v=${new Date(event.updatedAt).getTime()}` : event.image?.url ?? null;
     delete event.image;
   }
   return event;
@@ -116,7 +116,16 @@ export function createRepositories(models, session = null) {
       findByKey: async (userId, requestKey) => plain(await read(Reservation.findOne({ userId, requestKey }))),
       get: async id => plain(await read(Reservation.findById(id))),
       create: input => create(Reservation, input),
-      listForUser: async userId => (await read(Reservation.find({ userId }).sort({ createdAt: -1 }))).map(plain),
+      async listForUser(userId) {
+        const items = (await read(Reservation.find({ userId }).sort({ createdAt: -1 }))).map(plain);
+        const events = await read(Event.find({ _id: { $in: [...new Set(items.map(item => item.eventId))] } }).select('category image.contentType image.url updatedAt'));
+        const byId = new Map(events.map(event => [String(event._id), event]));
+        return items.map(item => {
+          const event = byId.get(item.eventId);
+          return { ...item, category: event?.category ?? null,
+            imageUrl: event?.image?.contentType ? `/api/me/reservations/${item.id}/image?v=${new Date(event.updatedAt).getTime()}` : event?.image?.url ?? null };
+        });
+      },
       listForEvent: async (eventId, status) => (await read(Reservation.find({ eventId, ...(status ? { status } : {}) }).sort({ createdAt: -1 }))).map(plain),
       hasForEvent: async eventId => Boolean(await read(Reservation.exists({ eventId }))),
       cancel: (id, reason, now) => Reservation.updateOne({ _id: id, status: 'confirmed' }, { $set: { status: 'cancelled', cancelReason: reason, cancelledAt: now } }, opts),

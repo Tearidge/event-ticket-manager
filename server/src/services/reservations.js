@@ -1,7 +1,7 @@
 import { assertActiveFuture, fail, requireUser } from './errors.js';
 
 /** Business rules receive storage capabilities, clock and price function from composition. */
-export function createReservationService({ runInTransaction, reservations, calculatePrice, clock }) {
+export function createReservationService({ runInTransaction, reservations, events, calculatePrice, clock }) {
   const sameRequest = (prior, input) => {
     const matches = prior.eventId === input.eventId && (input.holdId
       ? prior.holdId === input.holdId && prior.holdRevision === input.holdRevision
@@ -101,6 +101,14 @@ export function createReservationService({ runInTransaction, reservations, calcu
       });
     },
     list(actor) { requireUser(actor); return reservations.listForUser(actor.id); },
+    async image(actor, id) {
+      requireUser(actor);
+      const reservation = await reservations.get(id);
+      if (!reservation || reservation.userId !== actor.id) fail('NOT_FOUND', 'Rezervasyon görseli bulunamadı.', 404);
+      const image = await events.getImage(reservation.eventId, true);
+      if (!image) fail('NOT_FOUND', 'Rezervasyon görseli bulunamadı.', 404);
+      return image;
+    },
   };
 }
 
