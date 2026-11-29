@@ -126,9 +126,8 @@ kartlar zeminden ayrılır ve hafif gölgelidir. Yerel form kontrolleri açık t
 dolgu ve kenarlıklarıyla ayrı kontroller olarak görünür.
 
 Arama alanı `features/events/search-hero.jsx` ve kendi CSS dosyasında ayrılmıştır.
-Referanstaki başlık, arka plan, bant ve popüler etiketler alınmıştır. Konserler → Müzik,
-Tiyatro → Sahne; İstanbul/Festival → metin araması; Bu Hafta → İstanbul saatine göre
-Pazartesi–Pazar tarih aralığı. Mevcut filtreler korunur, sayfa numarası sıfırlanır.
+Referanstaki başlık, arka plan ve bant alınmıştır. Popüler başlığı ve kısayol etiketleri
+kullanıcı isteğiyle kaldırılmıştır. Aramada mevcut filtreler korunur, sayfa numarası sıfırlanır.
 Arama yalnız mevcut başlık/mekân alanlarını kapsar; sanatçı alanı eklenmemiştir.
 Mobilde arama kutusu/buton dikey yerleşir; hareket azaltma tercihinde bant durur.
 
@@ -145,6 +144,34 @@ Mobilde arama kutusu/buton dikey yerleşir; hareket azaltma tercihinde bant duru
   vardır. Ayrı image ucu aktif etkinliklerde public, kapalı etkinliklerde admin erişimlidir.
 - Uyumluluk: Eski kayıtlarda image gerekmez; mevcut kategori çizimi fallback olur.
   Düzenlemede image alanı yoksa korunur, null ise kaldırılır. Veritabanı sıfırlanmaz.
+
+## Karar: Hesap düzenleme ve oturum sürümü
+
+Kullanıcının onayladığı kapsam: ad/e-posta düzenleme ve mevcut şifreyle şifre değiştirme.
+Yeni sağlayıcı, paket veya genel hesap yönetimi soyutlaması eklenmedi. İş kuralları auth
+servisinde; Zod gövde doğrulaması HTTP katmanında, hash işlemleri mevcut parola adaptöründe,
+atomik güncelleme Mongo repository'sindedir. Rol ve hesap kimliği değiştirilemez.
+
+User belgesinde `authVersion` varsayılan 0'dır. Oturum açarken doğrulanan kullanıcı
+anlık görüntüsündeki sürüm session'a yazılır; her istekte mevcut sürümle karşılaştırılır.
+Eksik eski alanlar 0 kabul edilir; veri sıfırlama veya toplu göç gerekmez. E-posta/şifre
+değişikliğinde tek belge güncellemesiyle sürüm artırılır. Diğer oturumlar sonraki istekte
+geçersiz olur; kullanılan oturum yeniden oluşturulup güncel sürüm ve CSRF ile kaydedilir.
+Geçersiz oturum anonim oturuma çevrilir; kullanıcı yeni bilgileriyle tekrar giriş yapabilir.
+
+Güncelleme, okunan hash ve sürümü koşul olarak kullanır. Doğrulamadan sonra paralel
+bir işlem şifreyi değiştirmişse eski doğrulamayla yazma yapılmaz (`ACCOUNT_CHANGED`).
+Giriş de doğrulanan sürümü korur; parola doğrulanırken değişmişse yeni sürümden yetki
+alamaz. E-posta benzersiz indeksi paralel çakışmayı engeller. Sürüm/hash HTTP'ye çıkmaz.
+Ad değişikliği sürümü artırmaz. Aynı anda yapılan ad düzenlemelerinde son kayıt geçerlidir.
+
+Sözleşmeler ve hatalar API belgesindedir. Birim testleri doğrulama ve eşzamanlı giriş
+sınırını; gerçek Mongo API testleri eski/yeni kimlik bilgilerini, iki oturumu, eşzamanlı
+şifre değişikliğini, rol enjeksiyonunu ve sürümsüz eski hesabı kapsar. Masaüstü/mobil
+testleri formları, hataları, yenilemede kalıcılığı ve yeni bilgilerle girişi doğrular.
+Mevcut rezervasyon/bildirim/koltuk testleri hesap kimliği korunurken davranışı denetler.
+Sınır: oturum sürümü kontrolünden önce başlamış istekler tamamlanabilir; iptal sonraki
+isteklerde etkilidir. E-posta sahipliği doğrulama ve şifremi unuttum bu kapsamda değildir.
 
 ## Araç sınırları
 

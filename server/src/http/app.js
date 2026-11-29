@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { AppError, requireUser } from '../services/errors.js';
 import { csrfProtection, createLoginLimiter, newCsrfToken, securityHeaders } from './security.js';
-import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema, holdSchema } from './validation.js';
+import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema, holdSchema, profileSchema, passwordChangeSchema } from './validation.js';
 
 export function createApp({ system, sessionStore, secret, origin, production = false, loginLimit }) {
   const app = express();
@@ -26,15 +26,21 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   });
   app.use('/api', csrfProtection(origin));
   app.use('/api', async (req, res, next) => {
-    req.actor = await system.auth.current(req.session.userId);
+    const userId = req.session.userId;
+    req.actor = await system.auth.current(userId, req.session.authVersion ?? 0);
+    if (userId && !req.actor) {
+      await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
+      req.session.csrfToken = newCsrfToken();
+    }
     next();
   });
-  const establish = async (req, user) => {
+  const establish = async (req, authentication) => {
     await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
-    req.session.userId = user.id;
+    req.session.userId = authentication.user.id;
+    req.session.authVersion = authentication.authVersion;
     req.session.csrfToken = newCsrfToken();
     await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
-    return { user, csrfToken: req.session.csrfToken };
+    return { user: authentication.user, csrfToken: req.session.csrfToken };
   };
   const loginLimiter = createLoginLimiter(loginLimit);
   app.post('/api/auth/register', loginLimiter, async (req, res) => {
@@ -50,6 +56,14 @@ export function createApp({ system, sessionStore, secret, origin, production = f
     res.status(204).end();
   });
   app.get('/api/auth/me', (req, res) => res.json({ user: req.actor }));
+  app.patch('/api/auth/profile', loginLimiter, async (req, res) => {
+    const result = await system.auth.updateProfile(req.actor, parse(profileSchema, req.body));
+    res.json(result.credentialsChanged ? await establish(req, result) : { user: result.user });
+  });
+  app.patch('/api/auth/password', loginLimiter, async (req, res) => {
+    const result = await system.auth.changePassword(req.actor, parse(passwordChangeSchema, req.body));
+    res.json(await establish(req, result));
+  });
   app.get('/api/events', async (req, res) => res.json(await system.events.list(parse(listSchema, req.query), req.actor)));
   app.get('/api/seating-templates', async (req, res) => res.json(await system.seating.templates()));
   app.get('/api/events/:id/seats', async (req, res) => res.json(await system.seating.availability(req.actor, parse(idSchema, req.params.id))));

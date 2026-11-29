@@ -26,6 +26,7 @@ export function createModels(connection) {
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     passwordHash: { type: String, required: true },
+    authVersion: { type: Number, default: 0 },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
   }, options);
   const event = new Schema({

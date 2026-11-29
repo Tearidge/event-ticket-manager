@@ -2,7 +2,7 @@ import React from 'react';
 import './search-hero.css';
 
 const ribbon = 'ETKİNLİĞİ KAÇIRMA · '.repeat(10);
-export function SearchHero({ value, onChange, onSubmit, onQuickSearch }) {
+export function SearchHero({ value, onChange, onSubmit }) {
   return <section className="search-hero" aria-label="Etkinlik ara">
     <div className="search-hero__ribbon" aria-hidden="true"><div className="search-hero__ribbon-inner"><span>{ribbon}</span><span>{ribbon}</span></div></div>
     <div className="search-hero__content">
@@ -14,13 +14,6 @@ export function SearchHero({ value, onChange, onSubmit, onQuickSearch }) {
         <input id="event-search" type="search" value={value} onChange={event => onChange(event.target.value)} placeholder="Etkinlik veya mekân ara..." maxLength={100} />
         <button type="submit" className="hero-search__button">Ara</button>
       </form>
-      <nav className="search-hero__tags" aria-label="Popüler aramalar"><span>Popüler:</span>
-        <button type="button" onClick={() => onQuickSearch('concerts')}>Konserler</button>
-        <button type="button" onClick={() => onQuickSearch('istanbul')}>İstanbul</button>
-        <button type="button" onClick={() => onQuickSearch('theatre')}>Tiyatro</button>
-        <button type="button" onClick={() => onQuickSearch('week')}>Bu Hafta</button>
-        <button type="button" onClick={() => onQuickSearch('festival')}>Festival</button>
-      </nav>
     </div>
   </section>;
 }

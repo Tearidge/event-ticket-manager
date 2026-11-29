@@ -5,13 +5,13 @@ JavaScript, React, Express ve MongoDB ile geliştirilen iş başvurusu projesi.
 ## Durum
 
 Auth, etkinlik yönetimi, atomik rezervasyon/iptal ve kalıcı bildirimlere blok bazlı
-koltuk seçimi, 5 dakikalık tutma ve Spor kategorisi eklendi. Yeni arayüz masaüstü ve
+koltuk seçimi, 5 dakikalık tutma, Spor kategorisi ve hesap ayarları eklendi. Yeni arayüz masaüstü ve
 mobilde doğrulandı. Canlı yayın ve gerçek ödeme kapsam dışıdır.
 
 Doğrulanan sonuçlar:
 
-- Gerçek MongoDB 8 replica set üzerinde **36 birim + 32 API entegrasyon testi geçti**.
-- Chrome masaüstü/mobil emülasyonunda arama alanı ve koltuklu akış dahil **18 uçtan uca test geçti**.
+- Gerçek MongoDB 8 replica set üzerinde **44 birim + 40 API entegrasyon testi geçti**.
+- Chrome masaüstü/mobil emülasyonunda hesap ayarları, arama ve koltuklu akış dahil **22 uçtan uca test geçti**.
 - Lockfile ile temiz kurulum ve üretim derlemesi doğrulandı.
 - `npm audit`: 0 güvenlik açığı (kurulum sırasında).
 - Örnek verili ana sayfa ve mobil detay görsel olarak kontrol edildi; JS hatası ve yatay taşma görülmedi.
@@ -23,6 +23,8 @@ Mobil testler Chrome emülasyonudur; fiziksel cihaz, Safari ve Firefox doğrulan
 [Mobil ana sayfa görüntüsü](docs/screenshots/home-mobile.png)
 
 [Blok ve koltuk seçimi](docs/screenshots/seating-desktop.png) · [Mobil koltuk seçimi](docs/screenshots/seating-mobile.png)
+
+[Hesap ayarları](docs/screenshots/account-desktop.png) · [Mobil hesap ayarları](docs/screenshots/account-mobile.png)
 
 ## Yerel hazırlık
 
@@ -62,9 +64,13 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
 ## Onaylanan kapsam
 
 - User/admin, kayıt, giriş, çıkış; yönetici yalnız seed ile oluşturulur.
+- Hesabım ekranında ad/e-posta düzenleme ve şifre değiştirme. E-posta/şifre değişikliği
+  mevcut şifreyle doğrulanır; yeni şifre tekrarı zorunludur. Diğer oturumlar kapanır,
+  kullanılan oturum ve CSRF token yenilenir. Ad değişikliği oturumları kapatmaz.
 - Etkinlik arama, sol filtre alanı, detay; admin oluşturma ve düzenleme.
 - `ibe-main` referansından alınan fotoğraflı arama alanı: başlık, çapraz bant, ortalanmış
-  arama kutusu ve çalışan popüler etiketler. Soldaki kategori/tarih filtreleriyle birlikte çalışır.
+  arama kutusu. Popüler başlığı ve yanındaki kısayol düğmeleri kaldırıldı.
+  Soldaki kategori/tarih filtreleriyle birlikte çalışır.
 - Koltuklu veya koltuk seçimsiz katılım; TRY ve kuruş cinsinden tam sayı fiyatlar.
 - İki bilet seçeneği ve beş bilet sınırları kaldırıldı; adet kontenjanla sınırlıdır.
 - Her kategoride kullanılabilen altı blok tabanlı yerleşim şablonu; tribün düzeninde A–J blokları, 500 koltuk.
@@ -83,6 +89,12 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
   İptalde kaydedilmiş tutarın iade edileceği bildirilir.
 
 ## Doğrulama
+
+Hesap ayarlarını denemek için giriş yapıp üst menüden Hesabım bağlantısını açın.
+E-posta veya şifre değiştirince diğer tarayıcıdaki oturum, sonraki API isteğinde kapanır.
+Yeni şifre 10–128 karakterdir. E-posta göndererek şifre sıfırlama kapsamda değildir.
+Seed hesaplarını e-posta üzerinden bulur; seed hesabının e-postası değiştirilip seed yeniden
+çalıştırılırsa yapılandırmadaki eski adres için yeni bir örnek hesap oluşturulabilir.
 
 Koltuklu akışı denemek için Yönetim → Etkinlik oluştur → kategori seç → Katılım biçimi:
 Koltuklu → tüm yerleşimler arasından şablon seç adımlarını izleyin. Her bloğun fiyatını girin; etkinlik detayında blok/koltuk

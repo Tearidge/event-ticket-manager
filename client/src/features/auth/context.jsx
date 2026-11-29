@@ -7,6 +7,11 @@ export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(null);
   useEffect(() => { api('/auth/me').then(data => setUser(data.user)).catch(setError).finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    const expired = () => setUser(null);
+    window.addEventListener('auth:expired', expired);
+    return () => window.removeEventListener('auth:expired', expired);
+  }, []);
   return <AuthContext.Provider value={{ user, setUser, loading, error }}>{children}</AuthContext.Provider>;
 }
 export function Protected({ admin = false, children }) {

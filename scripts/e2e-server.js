@@ -11,7 +11,8 @@ if (!/^event_ticket_manager_test(?:_|$)/.test(url.pathname.slice(1))) throw new 
 url.pathname = '/event_ticket_manager_test_e2e';
 const system = await createSystem(url.toString());
 const sessionStore = MongoStore.create({ client: system.connection.getClient(), dbName: system.connection.name, collectionName: 'sessions' });
-const app = createApp({ system, sessionStore, secret: randomBytes(48).toString('hex'), origin: 'http://localhost:3002' });
+// Browser fixtures sign in many times; the production limiter is verified separately in API tests.
+const app = createApp({ system, sessionStore, secret: randomBytes(48).toString('hex'), origin: 'http://localhost:3002', loginLimit: { limit: 1000 } });
 const server = app.listen(3002, '127.0.0.1');
 const close = () => server.close(async () => { await system.close(); process.exit(0); });
 process.on('SIGINT', close); process.on('SIGTERM', close);

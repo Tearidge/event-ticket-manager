@@ -22,8 +22,28 @@ Browser Origin değeri `APP_ORIGIN` ile eşleşmelidir. HttpOnly cookie JS taraf
 | POST `/auth/login` | Herkes | `{email,password}` → `{user,csrfToken}` |
 | POST `/auth/logout` | Oturum | 204 |
 | GET `/auth/me` | Herkes | `{user}`; anonimse null |
+| PATCH `/auth/profile` | Oturum | `{name,email,currentPassword?}` → `{user,csrfToken?}` |
+| PATCH `/auth/password` | Oturum | `{currentPassword,newPassword,confirmPassword}` → `{user,csrfToken}` |
 
 Rol girdisi kabul edilmez. Kayıt rolü user'dır. Parola 10–128 karakter; admin seed ile oluşturulur.
+
+Profilde ad 2–80 karakterdir; e-posta normalize edilir. E-posta değişiyorsa mevcut şifre
+zorunludur; yalnız ad değişiyorsa gerekmez. Şifre değişikliğinde mevcut şifre doğrulanır,
+yeni şifre 10–128 karakter ve tekrarıyla aynı olmalıdır. Gövdede belirtilenler dışındaki
+alanlar (id, role, passwordHash, authVersion dahil) reddedilir. Yalnız oturum sahibi güncellenir.
+Yanıttaki user yalnız `{id,name,email,role}` içerir.
+
+E-posta/şifre değişikliği kullanıcı oturum sürümünü artırır. İşlem yapan oturumun cookie'si
+ve CSRF token'ı yenilenir; diğer oturumlar sonraki API isteğinde anonim olur. `/auth/me`
+null, korumalı uçlar 401 döndürür. Ad değişikliğinde token ve diğer oturumlar korunur.
+Bu iki uç girişle aynı IP tabanlı 20 istek/15 dakika sınırını paylaşır; CSRF ve Origin
+kuralları aynıdır. E2E sunucusu yoğun test girişleri için ayrı sınır kullanır.
+
+Hatalar: `CURRENT_PASSWORD_REQUIRED` / `CURRENT_PASSWORD_INVALID` (400),
+`VALIDATION_ERROR` (400; şifre tekrarı hatasında confirmPassword alanı),
+`EMAIL_EXISTS` (409), eşzamanlı hesap değişikliğinde `ACCOUNT_CHANGED` (409; güncel
+bilgilerle yeniden deneyin), `UNAUTHENTICATED` (401). Hatalı mevcut şifre oturumu kapatmaz.
+E-posta doğrulama veya e-postayla şifre sıfırlama servisi yoktur.
 
 ## Etkinlikler
 

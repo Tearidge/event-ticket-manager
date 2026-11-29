@@ -125,6 +125,20 @@ export function createRepositories(models, session = null) {
     users: {
       get: async id => plain(await read(User.findById(id))),
       findByEmail: async email => plain(await read(User.findOne({ email }))),
+      async updateAccount(id, input, expected, revokeSessions) {
+        const version = expected.authVersion ?? 0;
+        const versionFilter = version === 0
+          ? { $or: [{ authVersion: 0 }, { authVersion: { $exists: false } }] }
+          : { authVersion: version };
+        try {
+          return plain(await User.findOneAndUpdate({ _id: id, passwordHash: expected.passwordHash, ...versionFilter },
+            { $set: input, ...(revokeSessions ? { $inc: { authVersion: 1 } } : {}) },
+            { ...opts, new: true, runValidators: true }));
+        } catch (error) {
+          if (error.code === 11000) throw new AppError('DUPLICATE_EMAIL', 'E-posta zaten kayıtlı.', 409);
+          throw error;
+        }
+      },
       async create(input) {
         try { return await create(User, input); }
         catch (error) {

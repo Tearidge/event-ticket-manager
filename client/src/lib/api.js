@@ -20,6 +20,10 @@ export async function api(path, { method = 'GET', body, key, signal } = {}) {
     if (data.error?.code === 'CSRF_INVALID') csrfToken = undefined;
     const error = new Error(data.error?.message ?? 'İşlem tamamlanamadı.');
     Object.assign(error, data.error, { status: response.status });
+    if (response.status === 401) {
+      csrfToken = undefined;
+      window.dispatchEvent(new Event('auth:expired'));
+    }
     throw error;
   }
   if (data.csrfToken) csrfToken = data.csrfToken;

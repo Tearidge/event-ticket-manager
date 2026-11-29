@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
-import { categories, dayNumber, monthName, money, currentWeekRange } from '../../lib/format.js';
+import { categories, dayNumber, monthName, money } from '../../lib/format.js';
 import { Empty, ErrorMessage, Loading, Pagination, useLoad } from '../../components/common.jsx';
 import { EventCover } from './cover.jsx';
 import { SearchHero } from './search-hero.jsx';
@@ -17,20 +17,8 @@ export function EventList() {
   if (params.get('toDate')) { const end = new Date(`${params.get('toDate')}T00:00:00+03:00`); end.setUTCDate(end.getUTCDate() + 1); query.set('to', end.toISOString()); }
   const { data, loading, error, reload } = useLoad(() => api(`/events?${query}`), [params.toString()]);
   const change = (key, value) => { const next = new URLSearchParams(params); next.delete('page'); value ? next.set(key, value) : next.delete(key); setParams(next); };
-  const quickSearch = key => {
-    const next = new URLSearchParams(params);
-    next.delete('page');
-    if (key === 'concerts') next.set('category', 'Müzik');
-    if (key === 'theatre') next.set('category', 'Sahne');
-    if (key === 'istanbul' || key === 'festival') next.set('search', key === 'istanbul' ? 'İstanbul' : 'Festival');
-    if (key === 'week') {
-      const range = currentWeekRange();
-      next.set('fromDate', range.fromDate); next.set('toDate', range.toDate);
-    }
-    setParams(next);
-  };
   return <>
-    <SearchHero value={search} onChange={setSearch} onSubmit={() => change('search', search.trim())} onQuickSearch={quickSearch} />
+    <SearchHero value={search} onChange={setSearch} onSubmit={() => change('search', search.trim())} />
     <div className="container home-catalog">
 
     <div className="catalog-layout"><aside className="filters"><button className="filter-toggle button secondary" onClick={() => setFiltersOpen(v => !v)} aria-expanded={filtersOpen} aria-controls="filter-fields">Filtreler</button><div id="filter-fields" className={filtersOpen ? 'filter-fields open' : 'filter-fields'}><div className="filter-heading"><h2>Filtreler</h2><button className="text-button" onClick={() => { setSearch(''); setParams({}); }}>Temizle</button></div>

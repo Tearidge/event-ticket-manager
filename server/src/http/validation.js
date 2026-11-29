@@ -11,6 +11,18 @@ export const registrationSchema = z.object({
   password: z.string().min(10).max(128),
 }).strict();
 export const loginSchema = registrationSchema.pick({ email: true, password: true });
+export const profileSchema = z.object({
+  name: registrationSchema.shape.name,
+  email: registrationSchema.shape.email,
+  currentPassword: z.string().min(1).max(128).optional(),
+}).strict();
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: registrationSchema.shape.password,
+  confirmPassword: z.string().min(1).max(128),
+}).strict().refine(data => data.newPassword === data.confirmPassword, {
+  path: ['confirmPassword'], message: 'Yeni şifre ve tekrarı eşleşmiyor.',
+});
 export const eventSchema = z.object({
   title: text(3, 120), description: text(20, 4000),
   category: z.enum(categories),
