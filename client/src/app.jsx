@@ -26,7 +26,9 @@ function ScrollReset() {
 export function App() {
   const { pathname } = useLocation();
   const home = pathname === '/';
-  return <><a href="#main" className="skip-link">İçeriğe geç</a><ScrollReset /><Header /><main id="main" className={home ? 'home-main' : 'container'}><div className={home ? 'container' : undefined}><NotificationNotice /></div><Routes>
+  const detail = /^\/etkinlikler\/[^/]+$/.test(pathname);
+  const wide = home || detail;
+  return <><a href="#main" className="skip-link">İçeriğe geç</a><ScrollReset /><Header /><main id="main" className={home ? 'home-main' : detail ? 'event-detail-main' : 'container'}><div className={wide ? 'container' : undefined}><NotificationNotice /></div><Routes>
     <Route path="/" element={<EventList />} />
     <Route path="/etkinlikler/:id" element={<EventDetail />} />
     <Route path="/giris" element={<AuthPage />} /><Route path="/kayit" element={<AuthPage register />} />

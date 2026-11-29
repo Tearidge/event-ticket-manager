@@ -1,0 +1,81 @@
+.event-detail-main { padding-top:0 }
+.event-detail-main>.container:empty { display:none }
+.event-detail-page { --detail-header-height:65px; --detail-hero:#172b2c }
+.event-detail-hero { position:relative; isolation:isolate; overflow:hidden; background:var(--detail-hero); color:white }
+.container.event-detail-hero__inner { position:relative; min-height:460px; display:flex; align-items:center; padding-top:40px; padding-bottom:48px }
+.event-detail-hero__content { width:55%; padding-right:28px }
+.event-detail-back { display:inline-block; color:#c8dfde; font-size:.8rem; margin-bottom:24px; text-decoration:none }
+.event-detail-back span { margin-left:8px }
+.event-detail-badges { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px }
+.event-detail-badges span { color:#9aeeea; background:#ffffff0d; border:1px solid #ffffff30; border-radius:4px; padding:5px 12px; font-size:.75rem; font-weight:650 }
+.event-detail-hero h1 { color:#fff; font-size:clamp(2.2rem,4vw,3.5rem); line-height:1.13; margin-bottom:20px; overflow-wrap:anywhere }
+.event-detail-hero__summary { color:#d1dfdf; line-height:1.65; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
+.event-detail-hero__meta { display:grid; gap:5px; color:#d1dfdf; font-size:.9rem; margin-bottom:24px }
+.event-detail-hero__meta span { color:#fff; font-weight:600 }
+.event-detail-hero .button { min-width:190px; font-weight:750; padding:14px 30px }
+.event-detail-hero__art { position:absolute; inset:0 0 0 53%; z-index:-1 }
+.event-detail-hero__art::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,var(--detail-hero),transparent 28%),linear-gradient(0deg,var(--detail-hero),transparent 32%) }
+.event-detail-hero__art .event-cover { height:100%; border-radius:0 }
+.event-detail-hero__art .event-cover img { object-position:center top }
+.event-detail-tabs { position:sticky; top:var(--detail-header-height); z-index:15; background:white; border-bottom:1px solid var(--line) }
+.event-detail-tabs>.container { display:flex; gap:32px; min-height:56px; overflow-x:auto }
+.event-detail-tabs button { border:0; border-bottom:3px solid transparent; background:none; color:var(--muted); white-space:nowrap; padding:16px 0 13px; font-size:.9rem; font-weight:600 }
+.event-detail-tabs button.active { color:var(--primary); border-bottom-color:var(--primary) }
+.container.event-detail-body { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:32px; padding-top:40px; padding-bottom:56px; align-items:start }
+.event-detail-card { padding:36px; min-width:0 }
+.event-detail-section,.event-detail-tickets { scroll-margin-top:calc(var(--detail-header-height) + 76px) }
+.event-detail-card h2 { font-size:1.4rem; margin-bottom:20px }
+.event-detail-description { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; color:var(--muted) }
+.event-detail-facts { margin:30px 0; padding:24px 0; border-block:1px dashed var(--line); display:grid; gap:18px }
+.event-detail-facts>div { display:grid; grid-template-columns:145px minmax(0,1fr); gap:20px }
+.event-detail-facts dt { font-weight:650; color:var(--muted) }
+.event-detail-facts dd { margin:0; overflow-wrap:anywhere }
+.event-detail-facts small { display:block; color:var(--muted); margin-top:4px }
+.event-detail-notice { background:var(--primary-light); color:var(--primary-dark); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin-bottom:32px; font-size:.9rem }
+.event-detail-notice span { margin-right:8px }
+.event-detail-rules { padding-left:20px; margin-bottom:0; color:var(--muted); line-height:1.8 }
+.event-detail-rules li+li { margin-top:10px }
+.event-detail-sidebar { display:grid; gap:24px; position:sticky; top:calc(var(--detail-header-height) + 80px) }
+.event-detail-poster { padding:16px }
+.event-detail-poster img { display:block; width:100%; height:280px; border-radius:8px; object-fit:cover; object-position:center top }
+.event-detail-quick { padding:28px }
+.event-detail-quick h2 { font-size:1.15rem }
+.event-detail-price { display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; margin:22px 0 16px }
+.event-detail-price strong { font-size:2rem; color:var(--primary); letter-spacing:-1px }
+.event-detail-price span { font-size:.8rem; color:var(--muted) }
+.event-detail-quick>.muted { font-size:.9rem }
+.container.event-detail-tickets { padding-bottom:64px }
+.event-detail-tickets>h2 { font-size:1.8rem; margin-bottom:8px }
+.event-detail-tickets>.booking-panel { position:static; max-width:none; margin-top:24px }
+.event-detail-tickets>.booking-panel form { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,340px); column-gap:40px; align-items:start }
+.event-detail-tickets .ticket-options { display:flex; flex-direction:column; gap:12px; grid-column:1; grid-row:1 / span 6 }
+.event-detail-tickets .ticket-option { margin:0; min-width:0 }
+.event-detail-tickets .ticket-options legend { margin-bottom:12px }
+.event-detail-tickets>.booking-panel form>.field,.event-detail-tickets>.booking-panel .booking-total,.event-detail-tickets>.booking-panel form>.message,.event-detail-tickets>.booking-panel .booking-note { grid-column:2 }
+.event-detail-tickets>.booking-panel .button.full { grid-column:2; width:100% }
+.event-detail-tickets .seat-summary { top:calc(var(--detail-header-height) + 80px) }
+@media(max-width:1000px) {
+  .container.event-detail-body { grid-template-columns:minmax(0,1fr) 300px; gap:24px }
+  .event-detail-card { padding:28px }
+  .event-detail-facts>div { grid-template-columns:110px minmax(0,1fr); gap:14px }
+  .event-detail-poster img { height:230px }
+}
+@media(max-width:760px) {
+  .event-detail-hero { display:flex; flex-direction:column }
+  .event-detail-hero__art { position:relative; inset:auto; height:260px; margin:20px 20px 0; z-index:0; overflow:hidden; border-radius:8px }
+  .event-detail-hero__art::after { display:none }
+  .container.event-detail-hero__inner { min-height:0; padding-top:24px; padding-bottom:32px }
+  .event-detail-hero__content { width:100%; padding:0 }
+  .event-detail-back { margin-bottom:18px }
+  .event-detail-hero h1 { font-size:2.2rem }
+  .event-detail-tabs>.container { gap:24px }
+  .event-detail-tabs button { font-size:.85rem }
+  .container.event-detail-body { grid-template-columns:minmax(0,1fr); padding-top:24px; padding-bottom:32px }
+  .event-detail-card { padding:24px }
+  .event-detail-facts>div { grid-template-columns:1fr; gap:4px }
+  .event-detail-sidebar { position:static }
+  .event-detail-poster { display:none }
+  .event-detail-tickets>.booking-panel form { display:block }
+  .event-detail-tickets .ticket-options { margin-bottom:24px }
+  .event-detail-tickets>h2 { font-size:1.5rem }
+}

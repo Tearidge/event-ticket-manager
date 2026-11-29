@@ -131,6 +131,17 @@ kullanıcı isteğiyle kaldırılmıştır. Aramada mevcut filtreler korunur, sa
 Arama yalnız mevcut başlık/mekân alanlarını kapsar; sanatçı alanı eklenmemiştir.
 Mobilde arama kutusu/buton dikey yerleşir; hareket azaltma tercihinde bant durur.
 
+## Etkinlik detay görünümü
+
+Etkinlik detayı, `ibe-main/etkinlik-melike-sahin.html` referansındaki koyu görsel başlık,
+beyaz içerik kartı, afiş ve hızlı bilet düzenini `features/events/detail.jsx` / `detail.css`
+içinde uygular. Kategori, açıklama, mekân, tarih ve fiyat mevcut API alanlarından gelir.
+Detay / Biletler / Etkinlik Kuralları menüsü sayfadaki bölümlere kaydırır ve aktif bölümü
+izler. Üst bar yüksekliği ResizeObserver ile ölçülür; menü ve kaydırma payı, girişten
+sonra mobilde büyüyen gezinmeye de uyum sağlar. Hareket azaltma tercihinde kaydırma anlıktır.
+Adet ve koltuk seçimi bileşenlerinin rezervasyon sözleşmeleri değişmez. Kadro, puan,
+yorum, yaş sınırı veya yeni iptal politikası eklenmemiştir; kurallar mevcut davranışı anlatır.
+
 ## Karar: Etkinlik başına tek, sınırlı boyutta raster görsel
 
 - Karar: JPEG/PNG/WebP, en fazla 2 MB; MongoDB etkinlik belgesinde Buffer ve contentType.

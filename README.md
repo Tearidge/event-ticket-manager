@@ -26,6 +26,10 @@ Mobil testler Chrome emülasyonudur; fiziksel cihaz, Safari ve Firefox doğrulan
 
 [Hesap ayarları](docs/screenshots/account-desktop.png) · [Mobil hesap ayarları](docs/screenshots/account-mobile.png)
 
+[Etkinlik detayı](docs/screenshots/detail-desktop.png) · [Mobil etkinlik detayı](docs/screenshots/detail-mobile.png)
+
+Detay ekranı görüntüleri örnek etkinlik metniyle hazırlanmıştır.
+
 ## Yerel hazırlık
 
 Node.js 20.18+ ve Docker Desktop (Linux containers) gerekir.
@@ -68,6 +72,10 @@ yerel HTTP kullanımında development kalır; production secure cookie HTTPS ger
   mevcut şifreyle doğrulanır; yeni şifre tekrarı zorunludur. Diğer oturumlar kapanır,
   kullanılan oturum ve CSRF token yenilenir. Ad değişikliği oturumları kapatmaz.
 - Etkinlik arama, sol filtre alanı, detay; admin oluşturma ve düzenleme.
+- `ibe-main/etkinlik-melike-sahin.html` referansına göre etkinlik detayı: koyu görsel
+  başlık, sabit bölüm menüsü, detay kartı, afiş ve hızlı bilet paneli. Biletini al/Biletler
+  mevcut adet veya blok/koltuk seçimine kaydırır. Mobilde tek sütun düzen kullanılır.
+  Kurallar mevcut katılım/iptal davranışını açıklar; örnek puan, yorum ve kadro eklenmez.
 - `ibe-main` referansından alınan fotoğraflı arama alanı: başlık, çapraz bant, ortalanmış
   arama kutusu. Popüler başlığı ve yanındaki kısayol düğmeleri kaldırıldı.
   Soldaki kategori/tarih filtreleriyle birlikte çalışır.
