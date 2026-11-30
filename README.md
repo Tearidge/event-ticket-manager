@@ -67,10 +67,12 @@ npm run build
 npm run test:e2e
 ```
 
-- Gerçek MongoDB üzerinde **59 birim + 53 API entegrasyon testi**.
+- Gerçek MongoDB üzerinde **59 birim + 56 API entegrasyon testi**.
 - Chrome masaüstü/mobil emülasyonunda **34 uçtan uca test**.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.
+- Bilet kimlikleri benzersiz ve etkinliğe ait olmalıdır; yeni türlerin kimliğini backend
+  üretir. Mükerrer kimlikle kontenjan aşımı gerçek MongoDB regresyon testindedir.
 
 API testleri yalnız `event_ticket_manager_test` adı/öneki taşıyan `TEST_MONGODB_URI`
 veritabanını kabul eder ve test verilerini temizler; URI yoksa atlanır. Uygulama DB'sini

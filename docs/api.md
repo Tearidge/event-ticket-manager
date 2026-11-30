@@ -84,6 +84,14 @@ sınırı yoktur. Her ticketType için isteğe bağlı `description` (en fazla 1
 gönderilir. Düzenlerken mevcut biletin `id` alanını da gönderin. Rezervasyon geçmişi veya
 aktif tutma varsa tarih/model/yerleşim/tür/ad/fiyat kilitlidir; açıklama değişebilir.
 
+Bilet türü kimlikleri servis katmanında doğrulanır: güncellemedeki her id benzersiz ve
+aynı etkinliğin mevcut bir türüne ait olmalıdır. Yeni türler ve yeni etkinlikteki türler
+kimliksiz gönderilir; kimliği backend üretir. Hex kimliklerin harfleri normalize edilir;
+büyük/küçük harf değiştirerek aynı kimlik tekrar kullanılamaz. `DUPLICATE_TICKET_ID`
+(400) tekrar, `INVALID_TICKET_ID` (400) yabancı/uydurulmuş veya oluşturmada gönderilen
+kimlik içindir. Hatalı güncelleme hiçbir türü değiştirmez. Önceden bozulmuş mükerrer
+kimlikli kayıtta da atomik tahsis sorgusu satış yapmaz (`INSUFFICIENT_CAPACITY`, 409).
+
 Görsel isteğe bağlıdır. Oluşturma/düzenleme gövdesinde `image: {contentType,base64}`
 gönderilir; JPEG/PNG/WebP ve en fazla 2 MB dosya desteklenir. MIME/imza, base64 ve
 boyut doğrulaması HTTP sınırında yapılır. `image: null` kaldırır, alanı göndermemek

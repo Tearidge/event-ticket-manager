@@ -46,6 +46,61 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
   });
   afterAll(async () => { if (system) await system.close(); });
 
+  it('aynı bilet kimliğiyle iki tür reddedilir; kapasitesi 1 olan türden 5 bilet satılamaz', async () => {
+    const event = await newEvent(1);
+    const ticket = event.ticketTypes[0];
+    const body = { ...eventData(), startsAt: event.startsAt, ticketTypes: [
+      { id: ticket.id, name: 'Birinci tür', priceMinor: 1000, capacity: 1 },
+      { id: ticket.id, name: 'İkinci tür', priceMinor: 1000, capacity: 10 },
+    ] };
+    await expect(system.events.update(admin.user, event.id, body)).rejects.toMatchObject({ code: 'DUPLICATE_TICKET_ID', status: 400 });
+    for (const secondId of [ticket.id, ticket.id.toUpperCase()]) {
+      const result = await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...body, ticketTypes: [body.ticketTypes[0], { ...body.ticketTypes[1], id: secondId }] });
+      expect(result.status).toBe(400); expect(result.body.error.code).toBe('DUPLICATE_TICKET_ID');
+    }
+    expect((await system.repositories.events.get(event.id)).ticketTypes).toEqual(event.ticketTypes);
+    expect((await reserve(user, event, 5)).body.error.code).toBe('INSUFFICIENT_CAPACITY');
+    expect((await reserve(user, event, 1)).status).toBe(201);
+    expect((await reserve(other, event, 1)).body.error.code).toBe('INSUFFICIENT_CAPACITY');
+    const current = await system.repositories.events.get(event.id);
+    expect(current.ticketTypes[0].reserved).toBe(1);
+    expect(await system.models.Reservation.countDocuments()).toBe(1);
+  });
+  it('yabancı veya uydurulmuş bilet kimliği reddedilir; yeni türün kimliğini backend üretir', async () => {
+    const event = await newEvent(1), foreign = await newEvent(10);
+    const input = { ...eventData(), startsAt: event.startsAt, ticketTypes: [
+      { id: event.ticketTypes[0].id.toUpperCase(), name: 'Mevcut tür', priceMinor: 1000, capacity: 1 },
+      { name: 'Yeni tür', priceMinor: 2000, capacity: 10 },
+    ] };
+    for (const id of [foreign.ticketTypes[0].id, new system.models.Event.base.Types.ObjectId().toString()]) {
+      const invalid = { ...input, ticketTypes: [input.ticketTypes[0], { ...input.ticketTypes[1], id }] };
+      expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, invalid)).body.error.code).toBe('INVALID_TICKET_ID');
+      expect((await send(admin, 'post', '/api/admin/events', invalid)).body.error.code).toBe('INVALID_TICKET_ID');
+    }
+    expect(await system.models.Event.countDocuments()).toBe(2);
+    const result = await send(admin, 'patch', `/api/admin/events/${event.id}`, input);
+    expect(result.status).toBe(200);
+    expect(result.body.ticketTypes[0].id).toBe(event.ticketTypes[0].id);
+    expect(result.body.ticketTypes[1].id).toMatch(/^[a-f\d]{24}$/);
+    expect(result.body.ticketTypes[1].id).not.toBe(foreign.ticketTypes[0].id);
+    expect(new Set(result.body.ticketTypes.map(t => t.id)).size).toBe(2);
+    const reservation = await send(user, 'post', '/api/reservations', { eventId: event.id, ticketTypeId: result.body.ticketTypes[1].id, quantity: 5 }).set('idempotency-key', randomUUID());
+    expect(reservation.status).toBe(201);
+    expect((await system.repositories.events.get(event.id)).ticketTypes.map(t => t.reserved)).toEqual([0, 5]);
+  });
+  it('önceden bozulmuş mükerrer kimlikli kayıtta tahsis güvenli biçimde reddedilir', async () => {
+    const event = await newEvent(1);
+    const objectId = new system.models.Event.base.Types.ObjectId(event.ticketTypes[0].id);
+    await system.models.Event.collection.updateOne({ _id: new system.models.Event.base.Types.ObjectId(event.id) }, { $set: { ticketTypes: [
+      { _id: objectId, name: 'Birinci tür', priceMinor: 1000, capacity: 1, reserved: 0 },
+      { _id: objectId, name: 'İkinci tür', priceMinor: 1000, capacity: 10, reserved: 0 },
+    ] } });
+    expect((await reserve(user, event, 5)).body.error.code).toBe('INSUFFICIENT_CAPACITY');
+    expect((await reserve(user, event, 1)).body.error.code).toBe('INSUFFICIENT_CAPACITY');
+    expect((await system.repositories.events.get(event.id)).ticketTypes.map(t => t.reserved)).toEqual([0, 0]);
+    expect(await system.models.Reservation.countDocuments()).toBe(0);
+  });
+
   it('bildirim silme CSRF ve sahiplik ister; sayaç güncellenir ve rezervasyon korunur', async () => {
     const event = await newEvent();
     const reservation = (await reserve(user, event)).body;

@@ -57,10 +57,14 @@ export function createRepositories(models, session = null) {
         const result = await Event.updateOne({
           _id: id, status: 'active', startsAt: { $gt: now },
           ticketTypes: { $elemMatch: { _id: ticketId } },
-          $expr: { $anyElementTrue: { $map: { input: '$ticketTypes', as: 't', in: {
-            $and: [ { $eq: [{ $toString: '$$t._id' }, ticketId] },
-              { $gte: [{ $subtract: ['$$t.capacity', '$$t.reserved'] }, quantity] } ],
-          } } } },
+          // Fail closed for legacy duplicate IDs: the capacity check and positional write must refer to one row.
+          $expr: { $and: [
+            { $eq: [{ $size: { $filter: { input: '$ticketTypes', as: 't', cond: { $eq: [{ $toString: '$$t._id' }, ticketId] } } } }, 1] },
+            { $anyElementTrue: { $map: { input: '$ticketTypes', as: 't', in: {
+              $and: [ { $eq: [{ $toString: '$$t._id' }, ticketId] },
+                { $gte: [{ $subtract: ['$$t.capacity', '$$t.reserved'] }, quantity] } ],
+            } } } },
+          ] },
         }, { $inc: { 'ticketTypes.$.reserved': quantity } }, opts);
         return result.modifiedCount === 1;
       },

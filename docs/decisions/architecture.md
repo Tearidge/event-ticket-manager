@@ -16,6 +16,12 @@ Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriy
 
 ### SRP
 
+Koltuk seçimsiz tür kimliklerinin benzersizliği ve etkinliğe aidiyeti etkinlik servisinde,
+güncelleme transaction'ı içinde doğrulanır. Yeni türler kimliksiz gelir; Mongo adaptörü
+kimliği üretir. Bu kural yalnız HTTP doğrulamasına bırakılmaz; doğrudan servis çağrısı
+da aynı kontrolü kullanır. Tahsis sorgusu ayrıca eşleşen kimliğin tam bir kez bulunmasını
+ister; eski bozuk veride ikinci türün kapasitesiyle ilk türün sayacı artırılamaz.
+
 - `http/validation.js`: API sınırında girdi doğrulama.
 - `http/security.js`: cookie dışındaki CSRF, header ve giriş sınırı.
 - `services/reservations.js`: rezervasyon iş akışı, sahiplik, fiyat ve iptal.

@@ -5,7 +5,20 @@ import { blockCapacity } from '../../../shared/seating.js';
 export function createEventService({ events, reservations, templates, holds, runInTransaction, clock }) {
   const materialize = async (input, current) => {
     const { templateId, blockPrices, ...data } = input;
-    if ((input.bookingMode ?? 'quantity') === 'quantity') return { ...data, bookingMode: 'quantity', seatingPlan: null };
+    if ((input.bookingMode ?? 'quantity') === 'quantity') {
+      const ticketTypes = input.ticketTypes.map(ticket => {
+        if (ticket.id === undefined) return ticket;
+        if (typeof ticket.id !== 'string') fail('INVALID_TICKET_ID', 'Geçersiz bilet kimliği.');
+        return { ...ticket, id: ticket.id.toLowerCase() };
+      });
+      const ids = ticketTypes.filter(ticket => ticket.id !== undefined).map(ticket => ticket.id);
+      if (new Set(ids).size !== ids.length) fail('DUPLICATE_TICKET_ID', 'Bilet türlerinin kimlikleri benzersiz olmalıdır.');
+      const existingIds = new Set(current?.ticketTypes.map(ticket => ticket.id) ?? []);
+      if (ids.some(id => !existingIds.has(id))) {
+        fail('INVALID_TICKET_ID', 'Bilet kimliği bu etkinliğe ait değil. Yeni bilet türlerini kimliksiz gönderin.');
+      }
+      return { ...data, ticketTypes, bookingMode: 'quantity', seatingPlan: null };
+    }
     const existingPlan = current?.seatingPlan;
     const template = existingPlan?.templateId === templateId ? existingPlan : await templates.get(templateId);
     if (!template) fail('TEMPLATE_NOT_FOUND', 'Koltuk şablonu bulunamadı.', 404);
