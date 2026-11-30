@@ -566,10 +566,20 @@ input[type=radio] {
   color:var(--muted)
 }
 .card-detail {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:linear-gradient(135deg,#004d56 0%,#007d8a 70%,#00bac6 100%);
   font-size:.875rem;
-  font-weight:600;
-  color:var(--primary)
+  font-weight:700;
+  color:#fff;
+  white-space:nowrap;
+  flex-shrink:0
 }
+.event-card:hover .card-detail,.event-card:focus-visible .card-detail { box-shadow:0 4px 16px #007d8a66 }
 .sold-out {
   font-size:.8125rem;
   color:var(--danger);

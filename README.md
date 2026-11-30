@@ -5,6 +5,7 @@ Koltuklu veya adet bazlı rezervasyon, blok fiyatları, 5 dakikalık koltuk tutm
 etkinlik yönetimi, hesap ayarları ve kalıcı site içi bildirim içerir.
 Gerçek ödeme/iade, e-posta gönderimi ve canlı yayın kapsam dışıdır.
 Arama filtreleri, zeminden ayrılan beyaz kart ve hafif gölgeyle sunulur; mobilde açılır.
+Kartlardaki Detayları gör kontrolü, Ara düğmesiyle aynı mavi gradyanı kullanır.
 
 ## Kurulum
 
