@@ -67,7 +67,7 @@ npm run build
 npm run test:e2e
 ```
 
-- Gerçek MongoDB üzerinde **59 birim + 56 API entegrasyon testi**.
+- Gerçek MongoDB üzerinde **63 birim + 58 API entegrasyon testi**.
 - Chrome masaüstü/mobil emülasyonunda **34 uçtan uca test**.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.
@@ -85,6 +85,8 @@ bu alana yazmayın. E2E ayrı `event_ticket_manager_test_e2e` DB'si ve 3002 port
 saat ve fiyatlandırma fonksiyonu composition noktasında verilir. Koltuk tutmanın revision'ı
 kesinleştirmede transaction içinde doğrulanır; başka sekmede değişmişse `409 HOLD_CHANGED`
 döner. Bildirim sahipliği ve bulunamadı davranışı ayrı bildirim servisindedir.
+Görsel URL'leri HTTP sunum katmanında üretilir; public liste verilen `clock` ile süzülür.
+İptal bildirimlerini saf oluşturucular hazırlar; arayüz rengi açık `type` alanından seçer.
 Repository metotlarının parametre/dönüş sözleşmeleri [JSDoc dosyasında](server/src/contracts/repositories.js)
 tanımlı ve servis factory'lerine bağlıdır. Ortak iptal/iade metni ayrı bildirim metni modülündedir.
 

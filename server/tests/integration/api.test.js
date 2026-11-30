@@ -5,6 +5,7 @@ import { createSystem } from '../../src/composition/create-system.js';
 import { createApp } from '../../src/http/app.js';
 import { passwords } from '../../src/infrastructure/auth/passwords.js';
 import { demoImages, seedDemoImages } from '../../src/infrastructure/mongo/demo-images.js';
+import { backfillNotificationTypes } from '../../src/infrastructure/mongo/migrations.js';
 
 const uri = process.env.TEST_MONGODB_URI;
 const enabled = Boolean(uri);
@@ -45,6 +46,28 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
     admin = await login('test-admin@example.test'); user = await login(credentials.email); other = await login('test-other@example.test');
   });
   afterAll(async () => { if (system) await system.close(); });
+
+  it('eski bildirimlere tür eklenir; anahtar değişse de açık tür, metin ve okundu durumu korunur', async () => {
+    const createdAt = new Date('2026-01-01T12:00:00Z'), readAt = new Date('2026-01-02T12:00:00Z');
+    await system.models.Notification.collection.insertMany([
+      { userId: user.user.id, title: 'Eski iptal', message: 'Korunacak metin', dedupKey: 'event-cancel:legacy', readAt, createdAt, updatedAt: createdAt },
+      { userId: user.user.id, title: 'Eski rezervasyon', message: 'Korunacak metin', dedupKey: 'reservation-cancel:legacy', readAt: null, createdAt, updatedAt: createdAt },
+      { userId: user.user.id, title: 'Genel', message: 'Korunacak metin', dedupKey: 'old-key', readAt: null, createdAt, updatedAt: createdAt },
+      { userId: user.user.id, title: 'Yeni açık tür', message: 'Korunacak metin', type: 'event_cancelled', dedupKey: 'different-key', readAt: null, createdAt, updatedAt: createdAt },
+    ]);
+    await backfillNotificationTypes(system.models);
+    await backfillNotificationTypes(system.models);
+    const records = await system.models.Notification.collection.find({}).toArray();
+    expect(Object.fromEntries(records.map(n => [n.dedupKey, n.type]))).toEqual({
+      'event-cancel:legacy': 'event_cancelled', 'reservation-cancel:legacy': 'reservation_cancelled',
+      'old-key': 'general', 'different-key': 'event_cancelled',
+    });
+    expect(records.every(n => n.message === 'Korunacak metin' && n.updatedAt.getTime() === createdAt.getTime())).toBe(true);
+    expect(records.find(n => n.dedupKey === 'event-cancel:legacy').readAt).toEqual(readAt);
+    const result = (await user.agent.get('/api/me/notifications')).body;
+    expect(result.unread).toBe(3);
+    expect(result.items.every(n => ['event_cancelled', 'reservation_cancelled', 'general'].includes(n.type))).toBe(true);
+  });
 
   it('aynı bilet kimliğiyle iki tür reddedilir; kapasitesi 1 olan türden 5 bilet satılamaz', async () => {
     const event = await newEvent(1);
@@ -130,7 +153,10 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
     const image = { contentType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=' };
     await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, startsAt: event.startsAt, ticketTypes: event.ticketTypes.map(({ reserved, ...t }) => t), image });
     await seedDemoImages(system.models);
-    expect((await system.repositories.events.get(event.id)).imageUrl).toContain(`/api/events/${event.id}/image`);
+    const stored = await system.repositories.events.get(event.id);
+    expect(stored.imageInfo.source).toBe('upload');
+    expect(stored).not.toHaveProperty('imageUrl');
+    expect((await request(app).get(`/api/events/${event.id}`)).body).not.toHaveProperty('imageInfo');
     const current = (await user.agent.get('/api/me/reservations')).body[0];
     expect(current.imageUrl).toContain(`/api/me/reservations/${current.id}/image`);
     await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, startsAt: event.startsAt, ticketTypes: event.ticketTypes.map(({ reserved, ...t }) => t), image: null });

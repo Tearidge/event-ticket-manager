@@ -7,7 +7,7 @@ import { useAuth } from './auth/context.jsx';
 
 import './notifications.css';
 
-const eventCancelled = notification => notification.dedupKey?.startsWith('event-cancel:');
+const eventCancelled = notification => notification.type === 'event_cancelled';
 
 export function NotificationMenu() {
   const { user } = useAuth(); const location = useLocation(); const [data, setData] = useState(null); const [error, setError] = useState(null);
@@ -53,7 +53,7 @@ export function NotificationMenu() {
       <div className="notification-preview-heading"><h2>Bildirimler</h2><button ref={closeButton} className="notification-close" aria-label="Bildirimleri kapat" onClick={() => { setOpen(false); trigger.current?.focus(); }}>×</button></div>
       <ErrorMessage error={actionError} />
       {error ? <p role="alert">Bildirimler yüklenemedi. <button className="text-button" onClick={refreshNotifications}>Tekrar dene</button></p> : !data ? <Loading /> : !data.items.length ? <p className="notification-preview-empty">Henüz bir bildirim yok.</p> : <div className="notification-preview-list">{data.items.slice(0, 5).map(n => <article key={n.id} className={`notification-preview-item ${eventCancelled(n) ? 'event-cancelled' : ''} ${!n.readAt ? 'is-unread' : ''}`}>
-        <span className="notification-preview-state">{eventCancelled(n) ? 'ETKİNLİK İPTALİ' : 'REZERVASYON'} · {n.readAt ? 'OKUNDU' : 'YENİ'}</span><h3>{n.title}</h3><p>{n.message}</p><div className="notification-preview-footer"><time dateTime={n.createdAt}>{dateTime(n.createdAt)}</time><button className="text-button danger-text" disabled={busy !== null} aria-label={`${n.title} bildirimini sil`} onClick={async () => {
+        <span className="notification-preview-state">{eventCancelled(n) ? 'ETKİNLİK İPTALİ' : n.type === 'reservation_cancelled' ? 'REZERVASYON' : 'BİLDİRİM'} · {n.readAt ? 'OKUNDU' : 'YENİ'}</span><h3>{n.title}</h3><p>{n.message}</p><div className="notification-preview-footer"><time dateTime={n.createdAt}>{dateTime(n.createdAt)}</time><button className="text-button danger-text" disabled={busy !== null} aria-label={`${n.title} bildirimini sil`} onClick={async () => {
           setBusy(n.id); setActionError(null);
           try { await api(`/me/notifications/${n.id}`, { method: 'DELETE' }); refreshNotifications(); closeButton.current?.focus(); }
           catch (err) { setActionError(err); } finally { setBusy(null); }

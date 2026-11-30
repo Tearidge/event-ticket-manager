@@ -1,5 +1,5 @@
 import { assertActiveFuture, fail, requireAdmin } from './errors.js';
-import { formatRefund } from './notification-messages.js';
+import { eventCancelledNotification } from './notification-messages.js';
 import { blockCapacity } from '../../../shared/seating.js';
 
 /**
@@ -82,19 +82,14 @@ export function createEventService({ events, reservations, templates, holds, run
       }
       await repos.allocations?.removeForEvent(id);
       await repos.reservations.cancelForEvent(id, normalizedReason, now);
-      await repos.notifications.add(active.map(r => ({
-        userId: r.userId, reservationId: r.id, eventId: id,
-        title: 'Etkinlik iptal edildi',
-        message: `${event.title}, ${normalizedReason} nedeniyle iptal edildi. ${formatRefund(r.totalMinor)}`,
-        dedupKey: `event-cancel:${r.id}`,
-      })));
+      await repos.notifications.add(active.map(reservation => eventCancelledNotification(reservation, event, normalizedReason)));
       return { removed: target === 'removed', cancelled: true };
     });
   };
   return {
     list(query, actor, admin = false) {
       if (admin) requireAdmin(actor);
-      return events.list(query, admin);
+      return events.list(query, admin, clock());
     },
     async detail(id, actor, admin = false) {
       if (admin) requireAdmin(actor);

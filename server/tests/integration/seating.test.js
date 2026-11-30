@@ -51,6 +51,17 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
   });
   afterAll(async () => { await system?.close(); });
 
+  it('public liste ve rezervasyon aynı dışarıdan verilen başlangıç saatini kullanır', async () => {
+    const { event } = await assigned();
+    now = new Date(new Date(event.startsAt).getTime() - 1);
+    expect((await request(app).get('/api/events')).body.items.map(item => item.id)).toContain(event.id);
+    const held = (await hold(user, event, ['A-R1-S1'])).body;
+    now = new Date(event.startsAt);
+    expect((await request(app).get('/api/events')).body.items).toEqual([]);
+    expect((await confirm(user, event, held.id)).body.error.code).toBe('EVENT_STARTED');
+    expect((await admin.agent.get('/api/admin/events')).body.items.map(item => item.id)).toContain(event.id);
+  });
+
   it('aktif tutma ve rezervasyon geçmişi mekânı kilitler; admin detayı kilidi açıklar', async () => {
     const { event, input } = await assigned();
     let detail = (await admin.agent.get(`/api/admin/events/${event.id}`)).body;
@@ -114,7 +125,7 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     expect(await system.models.Event.countDocuments()).toBe(8);
     const current = await system.repositories.events.get(event.id);
     expect(current.description).toBe('Düzenlenmiş demo açıklaması');
-    expect(current.imageUrl).toContain('613813');
+    expect(current.imageInfo).toMatchObject({ source: 'external', url: expect.stringContaining('613813') });
   });
   it('eski boş demo koltukluya dönüşür; rezervasyon geçmişi ve geçmiş tarihli kayıt korunur', async () => {
     const legacy = async index => system.repositories.events.create({ ...base(), title: demoFixtures[index][0], ticketTypes: [{ name: 'Eski giriş', priceMinor: 25000, capacity: 80 }] });
@@ -130,7 +141,7 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     const current = await system.repositories.events.get(convertible.id);
     expect(current.bookingMode).toBe('assigned');
     expect(current.description).toBe(convertible.description);
-    expect(current.imageUrl).toContain('613813');
+    expect(current.imageInfo).toMatchObject({ source: 'external', url: expect.stringContaining('613813') });
     expect((await system.repositories.events.get(blocked.id)).bookingMode).toBe('quantity');
     expect((await system.repositories.events.get(blocked.id)).ticketTypes[0].reserved).toBe(1);
     expect((await system.repositories.events.get(past.id)).bookingMode).toBe('quantity');

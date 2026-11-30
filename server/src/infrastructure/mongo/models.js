@@ -71,6 +71,7 @@ export function createModels(connection) {
   allocation.index({ eventId: 1, seatId: 1 }, { unique: true });
   allocation.index({ eventId: 1, status: 1, expiresAt: 1 });
   const notification = new Schema({
+    type: { type: String, enum: ['event_cancelled', 'reservation_cancelled', 'general'], default: 'general' },
     userId: { type: String, required: true, index: true },
     eventId: String, reservationId: String, title: String, message: String,
     dedupKey: { type: String, required: true, unique: true }, readAt: { type: Date, default: null },

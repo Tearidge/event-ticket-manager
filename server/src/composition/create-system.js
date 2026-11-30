@@ -8,12 +8,14 @@ import { createReservationService } from '../services/reservations.js';
 import { standardPrice } from '../services/pricing.js';
 import { createSeatingService } from '../services/seating.js';
 import { createNotificationService } from '../services/notifications.js';
+import { backfillNotificationTypes } from '../infrastructure/mongo/migrations.js';
 
 export async function createSystem(uri, { clock = () => new Date(), calculatePrice = standardPrice } = {}) {
   const connection = await mongoose.createConnection(uri, { serverSelectionTimeoutMS: 10000 }).asPromise();
   try {
     const models = createModels(connection);
     await Promise.all(Object.values(models).map(model => model.init()));
+    await backfillNotificationTypes(models);
     const repositories = createRepositories(models);
     const runInTransaction = createTransactionRunner(connection, models);
     return {

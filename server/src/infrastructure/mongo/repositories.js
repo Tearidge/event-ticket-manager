@@ -5,11 +5,14 @@ const plain = value => {
   const { _id, ...rest } = value.toObject ? value.toObject() : value;
   return { ...rest, id: String(_id) };
 };
+const imageMetadata = (image, updatedAt) => image?.contentType
+  ? { source: 'upload', updatedAt }
+  : image?.url ? { source: 'external', url: image.url } : null;
 const eventPlain = value => {
   const event = plain(value);
   if (event) {
     event.ticketTypes = event.ticketTypes.map(plain);
-    event.imageUrl = event.image?.contentType ? `/api/events/${event.id}/image?v=${new Date(event.updatedAt).getTime()}` : event.image?.url ?? null;
+    event.imageInfo = imageMetadata(event.image, event.updatedAt);
     delete event.image;
   }
   return event;
@@ -35,8 +38,8 @@ export function createRepositories(models, session = null) {
         if (!event?.image?.data) return null;
         return { contentType: event.image.contentType, bytes: Buffer.from(event.image.data) };
       },
-      async list({ search, category, from, to, page = 1, limit = 9 } = {}, admin = false) {
-        const filter = admin ? {} : { status: 'active', startsAt: { $gt: new Date() } };
+      async list({ search, category, from, to, page = 1, limit = 9 } = {}, admin = false, now) {
+        const filter = admin ? {} : { status: 'active', startsAt: { $gt: now } };
         if (search) filter.$or = ['title', 'location'].map(field => ({ [field]: { $regex: escapeRegex(search), $options: 'i' } }));
         if (category) filter.category = category;
         if (from || to) filter.startsAt = { ...(filter.startsAt ?? {}), ...(from ? { $gte: new Date(from) } : {}), ...(to ? { $lt: new Date(to) } : {}) };
@@ -132,7 +135,7 @@ export function createRepositories(models, session = null) {
         return items.map(item => {
           const event = byId.get(item.eventId);
           return { ...item, category: event?.category ?? null,
-            imageUrl: event?.image?.contentType ? `/api/me/reservations/${item.id}/image?v=${new Date(event.updatedAt).getTime()}` : event?.image?.url ?? null };
+            imageInfo: imageMetadata(event?.image, event?.updatedAt) };
         });
       },
       listForEvent: async (eventId, status) => (await read(Reservation.find({ eventId, ...(status ? { status } : {}) }).sort({ createdAt: -1 }))).map(plain),

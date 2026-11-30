@@ -1,5 +1,5 @@
 import { assertActiveFuture, fail, requireUser } from './errors.js';
-import { formatRefund } from './notification-messages.js';
+import { reservationCancelledNotification } from './notification-messages.js';
 
 /**
  * Business rules receive storage capabilities, clock and price function from composition.
@@ -98,12 +98,7 @@ export function createReservationService({ runInTransaction, reservations, event
         const lines = reservation.lineItems?.length ? reservation.lineItems : [{ ticketTypeId: reservation.ticketTypeId, quantity: reservation.quantity }];
         for (const line of lines) await repos.events.release(event.id, line.ticketTypeId, line.quantity);
         if (reservation.bookingMode === 'assigned') await repos.allocations.releaseReservation(id);
-        await repos.notifications.add([{
-          userId: actor.id, reservationId: id, eventId: event.id,
-          title: 'Rezervasyonunuz iptal edildi',
-          message: event.title + ' rezervasyonunuz iptal edildi. ' + formatRefund(reservation.totalMinor),
-          dedupKey: 'reservation-cancel:' + id,
-        }]);
+        await repos.notifications.add([reservationCancelledNotification(reservation, event)]);
         return repos.reservations.get(id);
       });
     },

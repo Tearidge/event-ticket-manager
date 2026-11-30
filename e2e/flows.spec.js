@@ -68,12 +68,13 @@ test('geçersiz tarih URL filtreleri ekranı çökertmeden temizlenir', async ({
 test('panelden ve sayfadan bildirim silinir; sayaç ve son sayfa güncellenir', async ({ page }, testInfo) => {
   await system.models.Notification.insertMany(Array.from({ length: 22 }, (_, i) => ({
     userId: user.id, title: i === 21 ? 'Etkinlik iptal edildi' : `Bildirim ${i}`,
-    message: `Bildirim silme testi ${i}.`, dedupKey: i === 21 ? 'event-cancel:delete-test' : `delete-test-${i}`,
+    message: `Bildirim silme testi ${i}.`, type: i === 21 ? 'event_cancelled' : 'general', dedupKey: `delete-test-${i}`,
     createdAt: new Date(Date.now() + i * 1000),
   })));
   await login(page);
   const trigger = page.getByRole('button', { name: 'Bildirimler', exact: true });
   await expect(trigger).toHaveAccessibleDescription('22 okunmamış bildirim');
+  await expect(trigger).toHaveClass(/has-cancellation/);
   await trigger.click();
   const preview = page.getByRole('dialog', { name: 'Bildirim önizlemesi' });
   await page.screenshot({ path: `test-results/notification-delete-${testInfo.project.name}.png` });
@@ -285,7 +286,7 @@ test('admin oluşturma, düzenleme ve rezervasyonsuz silme', async ({ page }) =>
   await page.getByRole('button', { name: 'Değişiklikleri kaydet' }).click();
   const updated = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Düzenlenen sanat buluşması' }) });
   await expect(updated).toBeVisible();
-  expect((await system.repositories.events.get(created.id)).imageUrl).toBeNull();
+  expect((await system.repositories.events.get(created.id)).imageInfo).toBeNull();
   await updated.getByRole('button', { name: 'Sil', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Etkinliği sil', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Düzenlenen sanat buluşması' })).toHaveCount(0);

@@ -145,11 +145,17 @@ Okunmuş ve okunmamış bildirim silinebilir. Silme fiziksel ve kalıcıdır; re
 iptal/iade geçmişi veya para işlemi değiştirilmez. Liste, okunmamış sayısı ve sayfalama
 güncellenir; son sayfa boşalırsa istemci kalan son sayfaya döner. Toplu silme yoktur.
 
+Bildirim yanıtlarında `type` alanı event_cancelled, reservation_cancelled veya general
+değerini taşır. Arayüz kategoriyi/rengi bu alandan belirler; dedupKey yalnız tekrar
+önleme içindir. Eski türsüz kayıtlar başlangıçta taşınır; metin ve okundu durumu korunur.
+
 Rezervasyon listesinde ayrıca `category` ve `imageUrl` bulunur. Bunlar etkinliğin güncel
 görsel/kategori bilgisidir; fiyat/koltuk snapshot'ını değiştirmez. Görsel yoksa imageUrl
 null'dır. Yüklenen görselin rezervasyona özel ucu 401/404 sahiplik denetimi ve private,
 no-store cache kuralı kullanır. Seed demo URL'leri doğrudan Pexels'ten gelir; sunucu
 harici URL indirmez. Kaynaklar ve sınırlar: [Demo görselleri](demo-images.md).
+imageUrl adresi HTTP sunum katmanında üretilir; repository'nin imageInfo metadata alanı
+HTTP yanıtına eklenmez. Görsel uçları ve sürüm parametresi biçimi korunmuştur.
 
 ## Bloklu etkinlik ve koltuk tutma
 

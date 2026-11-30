@@ -28,9 +28,10 @@
  * @typedef {Layout & Timestamps & {id:string}} SeatingTemplate
  * @typedef {{contentType:'image/jpeg'|'image/png'|'image/webp', base64:string}} ImageWrite
  * @typedef {{contentType:string, bytes:import('node:buffer').Buffer}} StoredImage
+ * @typedef {{source:'upload', updatedAt:Date}|{source:'external', url:string}} ImageInfo
  * @typedef {'active'|'cancelled'|'removed'} EventStatus
  * @typedef {{title:string, description:string, category:string, location:string, startsAt:DateInput, bookingMode?:'quantity'|'assigned', seatingPlan?:SeatingPlan|null, ticketTypes:TicketWrite[], image?:ImageWrite|null}} EventWrite
- * @typedef {Timestamps & {id:string, title:string, description:string, category:string, location:string, startsAt:Date, timezone:string, bookingMode:'quantity'|'assigned', seatingPlan:SeatingPlan|null, inventoryRevision:number, ticketTypes:Ticket[], status:EventStatus, imageUrl:string|null, reason?:string, finishedAt?:Date}} EventRecord
+ * @typedef {Timestamps & {id:string, title:string, description:string, category:string, location:string, startsAt:Date, timezone:string, bookingMode:'quantity'|'assigned', seatingPlan:SeatingPlan|null, inventoryRevision:number, ticketTypes:Ticket[], status:EventStatus, imageInfo:ImageInfo|null, reason?:string, finishedAt?:Date}} EventRecord
  * @typedef {Omit<EventRecord,'seatingPlan'>} EventSummary
  * @typedef {{search?:string, category?:string, from?:DateInput, to?:DateInput, page?:number, limit?:number}} EventQuery
  * @typedef {{items:EventSummary[], total:number, page:number, pages:number}} EventPage
@@ -39,13 +40,14 @@
  * @typedef {'confirmed'|'cancelled'} ReservationStatus
  * @typedef {Quote & {userId:string, eventId:string, eventTitle:string, startsAt:DateInput, location?:string, bookingMode?:'quantity'|'assigned', ticketTypeId?:string, ticketName:string, quantity:number, unitPriceMinor?:number, holdId?:string, holdRevision?:number, seats?:Seat[], lineItems?:ReservationLine[], status:ReservationStatus, requestKey:string, cancelReason?:string, cancelledAt?:Date}} ReservationWrite
  * @typedef {Omit<ReservationWrite,'startsAt'> & Timestamps & {id:string, startsAt:Date}} Reservation
- * @typedef {Reservation & {category:string|null, imageUrl:string|null}} ReservationListItem
+ * @typedef {Reservation & {category:string|null, imageInfo:ImageInfo|null}} ReservationListItem
  * @typedef {'active'|'confirmed'|'released'|'expired'|'cancelled'} HoldStatus
  * @typedef {Quote & {seatIds:string[], seats:Seat[], lineItems:ReservationLine[], expiresAt:Date}} HoldSelection
  * @typedef {HoldSelection & {eventId:string, userId:string, status:'active', revision?:number}} HoldWrite
  * @typedef {HoldSelection & Timestamps & {id:string, eventId:string, userId:string, status:HoldStatus, revision:number, reservationId?:string}} Hold
  * @typedef {Timestamps & {id:string, eventId:string, seatId:string, userId:string, holdId:string, status:'held'|'reserved', reservationId?:string, expiresAt?:Date}} Allocation
- * @typedef {{userId:string, eventId?:string, reservationId?:string, title:string, message:string, dedupKey:string}} NotificationWrite
+ * @typedef {'event_cancelled'|'reservation_cancelled'|'general'} NotificationType
+ * @typedef {{userId:string, eventId?:string, reservationId?:string, type:NotificationType, title:string, message:string, dedupKey:string}} NotificationWrite
  * @typedef {NotificationWrite & Timestamps & {id:string, readAt:Date|null}} Notification
  * @typedef {{items:Notification[], unread:number, page:number, pages:number}} NotificationPage
  * @typedef {{name:string, email:string, passwordHash:string, role:'admin'|'user'}} UserWrite
@@ -60,7 +62,7 @@
  * @property {(id:string)=>Promise<EventRecord|null>} get
  * @property {(id:string)=>Promise<EventRecord|null>} getPublic - Requires active status; start-time checks are service policy.
  * @property {(id:string, admin?:boolean)=>Promise<StoredImage|null>} getImage - Uploaded bytes only; non-admin reads require active status. Default admin=false.
- * @property {(query?:EventQuery, admin?:boolean)=>Promise<EventPage>} list - Default page=1, limit=9, admin=false. Public results are active/future; no seatingPlan payload.
+ * @property {(query:EventQuery|undefined, admin:boolean, now:Date)=>Promise<EventPage>} list - Default page=1, limit=9. Public results are active and startsAt > supplied now; no seatingPlan payload. No system-clock policy in this query.
  * @property {(input:EventWrite)=>Promise<EventRecord>} create - Generates ticket IDs; does not retain supplied ticket IDs.
  * @property {(id:string, input:EventWrite)=>Promise<EventRecord>} update - Requires existing event; preserves reserved counts by ticket ID. Omitted image preserves it, null removes it.
  * @property {(id:string, ticketId:string, quantity:number, now:Date)=>Promise<boolean>} allocate - Atomic increase; false for inactive/started/missing event, ambiguous ticket ID or insufficient capacity.
@@ -76,7 +78,7 @@
  * @property {(userId:string, requestKey:string)=>Promise<Reservation|null>} findByKey
  * @property {(id:string)=>Promise<Reservation|null>} get
  * @property {(input:ReservationWrite)=>Promise<Reservation>} create - Persists price/seat snapshots; unique request and hold constraints are enforced by storage.
- * @property {(userId:string)=>Promise<ReservationListItem[]>} listForUser - Newest first; adds current event image/category, not historical cover snapshots.
+ * @property {(userId:string)=>Promise<ReservationListItem[]>} listForUser - Newest first; adds current image metadata/category, not URLs or historical cover snapshots.
  * @property {(eventId:string, status?:ReservationStatus)=>Promise<Reservation[]>} listForEvent - Newest first; omitted status includes all.
  * @property {(eventId:string)=>Promise<boolean>} hasForEvent - Includes cancelled history.
  * @property {(id:string, reason:string, now:Date)=>PromiseLike<WriteResult>} cancel - Changes only confirmed rows; no inventory release or notification side effects here.

@@ -23,9 +23,16 @@ güncellenmiş entity veya başarı boolean'ı değildir. Archive sayaçları ko
 releaseHeldForEvent yalnız held kayıtları siler, notifications.remove sahiplik filtresiyle
 boolean döndürür. JSDoc runtime doğrulaması eklemez; iş kuralları servislerde kalır.
 
-`services/notification-messages.js` yalnız ortak iade cümlesini biçimlendirir. Etkinlik
-ve rezervasyon servisi bu küçük modüle bağlıdır; etkinlik servisi rezervasyon modülünden
-metin import etmez. Format ve bildirim davranışı değişmemiştir; yeni servis/desen yoktur.
+`services/notification-messages.js` saf eventCancelledNotification ve
+reservationCancelledNotification fonksiyonlarıyla alıcı, type, başlık, metin ve dedupKey
+üretir; iade cümlesi de buradadır. İş akışları yalnız bu nesneleri transaction içinde
+kaydeder. Dil veya anahtar formatı değişikliği iptal servisine taşınmaz; yeni servis/desen yoktur.
+
+Mongo adaptörü imageInfo (yükleme varlığı/tarihi veya kayıtlı harici URL) döndürür.
+`http/presenters.js` public ve rezervasyon sahibine özel imageUrl adreslerini ve v
+parametresini üretir; mevcut HTTP yanıt biçimi korunur. Repository API rotasını bilmez.
+Public listeye now değeri etkinlik servisindeki clock'tan geçirilir; admin listesi
+başlangıç saatinden bağımsızdır. Kalıcılık timestamp'leri ayrı metadata olarak kalır.
 
 ### SRP
 
@@ -172,8 +179,11 @@ Mobilde arama kutusu/buton dikey yerleşir; hareket azaltma tercihinde bant duru
 
 Bildirim erişimi üst barda küçük kare zil ve açılır önizleme ile sağlanır; geniş bildirim
 bandı kaldırılmıştır. Son beş bildirim gösterilir, tüm geçmiş ve okundu işlemi mevcut
-bildirim sayfasındadır. Etkinlik iptalleri mevcut `event-cancel:` dedupKey önekiyle
-ayırt edilip kırmızı gösterilir; veri modeli/API ve bildirim üretim kuralları değişmez.
+bildirim sayfasındadır. Etkinlik iptalleri açık `type: 'event_cancelled'` alanıyla
+ayırt edilip kırmızı gösterilir; istemci dedupKey biçimini yorumlamaz. Diğer türler
+reservation_cancelled ve general'dır. Açılışta yalnız eksik type alanları idempotent
+geçişle doldurulur; eski anahtar biçimi yalnız bu uyumluluk adımında okunur. Mevcut
+metin, readAt, oluşturma/güncelleme zamanı ve açıkça verilmiş type değiştirilmez.
 Önizleme açmak okundu yapmaz. Okundu işleminden sonra sayaç yenilenir. Panel Escape,
 dışarı tıklama veya odağın dışarı taşınmasıyla kapanır; Escape odağı zil düğmesine döndürür.
 Mobil panel ekranın sağında ve ölçülen üst barın altında konumlanır.
