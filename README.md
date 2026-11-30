@@ -4,8 +4,30 @@ React, Express ve MongoDB ile geliştirilen JavaScript iş başvurusu projesi.
 Koltuklu veya adet bazlı rezervasyon, blok fiyatları, 5 dakikalık koltuk tutma,
 etkinlik yönetimi, hesap ayarları ve kalıcı site içi bildirim içerir.
 Gerçek ödeme/iade, e-posta gönderimi ve canlı yayın kapsam dışıdır.
-Arama filtreleri, zeminden ayrılan beyaz kart ve hafif gölgeyle sunulur; mobilde açılır.
-Kartlardaki Detayları gör kontrolü, Ara düğmesiyle aynı mavi gradyanı kullanır.
+
+## Kodu incelemeye nereden başlamalı?
+
+Bir kullanıcı isteğinin izlediği temel yol:
+
+```text
+React → API istemcisi → Express → Service → Repository → Mongoose → MongoDB
+```
+
+| Sıra | Dosya | Sorumluluk |
+|---|---|---|
+| 1 | [client/src/app.jsx](client/src/app.jsx) | Sayfa yolları, ana yerleşim ve arayüzde kullanıcı/yönetici erişim ayrımı |
+| 2 | [client/src/lib/api.js](client/src/lib/api.js) | Ortak HTTP istemcisi, CSRF ve API hata işleme |
+| 3 | [server/src/http/app.js](server/src/http/app.js) | Express endpoint'leri, girdi doğrulama, oturum ve servis çağrıları |
+| 4 | [server/src/services/reservations.js](server/src/services/reservations.js) | Örnek iş akışı: rezervasyon, kapasite, iptal ve transaction koordinasyonu |
+| 5 | [repositories.js](server/src/infrastructure/mongo/repositories.js) ve [models.js](server/src/infrastructure/mongo/models.js) | MongoDB sorguları, Mongoose şemaları ve indeksler |
+| 6 | [server/src/composition/create-system.js](server/src/composition/create-system.js) | MongoDB bağlantısı, model hazırlığı ve repository/servis bağımlılıklarının bağlanması |
+
+Frontend giriş noktası [client/src/main.jsx](client/src/main.jsx), backend giriş noktası
+[server/src/index.js](server/src/index.js) dosyasıdır. React ekranları `client/src/features/`,
+iş kuralları `server/src/services/` altında bulunur. Repository sözleşmeleri
+[contracts/repositories.js](server/src/contracts/repositories.js) içinde JSDoc ile tanımlanır.
+[shared/seating.js](shared/seating.js), frontend ve backend'in kullandığı koltuk hesaplamalarını içerir.
+Geliştirmede `/api` isteklerini backend'e [Vite proxy ayarı](client/vite.config.js) yönlendirir.
 
 ## Kurulum
 
@@ -67,8 +89,9 @@ npm run build
 npm run test:e2e
 ```
 
-- **73 birim + gerçek MongoDB üzerinde 59 API entegrasyon testi**.
-- Chrome masaüstü/mobil emülasyonunda **38 uçtan uca test**.
+- `npm test`: birim testlerini ve gerçek MongoDB kullanan API entegrasyon testlerini çalıştırır.
+- `npm run build`: frontend üretim derlemesini oluşturur.
+- `npm run test:e2e`: Chrome masaüstü ve mobil emülasyonunda uçtan uca akışları test eder.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.
 - Bilet kimlikleri benzersiz ve etkinliğe ait olmalıdır; yeni türlerin kimliğini backend

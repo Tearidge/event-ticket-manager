@@ -1,5 +1,12 @@
 # Demo görselleri
 
+## Arayüz görünümü
+
+Arama filtreleri, zeminden ayrılan beyaz kart ve hafif gölgeyle sunulur; mobilde açılır.
+Kartlardaki Detayları gör kontrolü, Ara düğmesiyle aynı mavi gradyanı kullanır.
+
+## Görsel kaynakları ve davranış
+
 Demo kapakları aşağıdaki Pexels fotoğraflarının HTTPS CDN URL'lerinden yüklenir.
 Görseller temsilidir; gerçek mekânı veya belirli bir etkinliğin katılımcılarını gösterdiği
 iddia edilmez. [Pexels lisansı](https://www.pexels.com/license/).
