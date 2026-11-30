@@ -12,5 +12,9 @@ export function createNotificationService({ notifications }) {
       if (!notification) fail('NOT_FOUND', 'Bildirim bulunamadı.', 404);
       return notification;
     },
+    async remove(actor, id) {
+      requireUser(actor);
+      if (!await notifications.remove(id, actor.id)) fail('NOT_FOUND', 'Bildirim bulunamadı.', 404);
+    },
   };
 }

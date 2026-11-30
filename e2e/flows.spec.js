@@ -65,6 +65,38 @@ test('geçersiz tarih URL filtreleri ekranı çökertmeden temizlenir', async ({
   expect(errors).toEqual([]);
 });
 
+test('panelden ve sayfadan bildirim silinir; sayaç ve son sayfa güncellenir', async ({ page }, testInfo) => {
+  await system.models.Notification.insertMany(Array.from({ length: 22 }, (_, i) => ({
+    userId: user.id, title: i === 21 ? 'Etkinlik iptal edildi' : `Bildirim ${i}`,
+    message: `Bildirim silme testi ${i}.`, dedupKey: i === 21 ? 'event-cancel:delete-test' : `delete-test-${i}`,
+    createdAt: new Date(Date.now() + i * 1000),
+  })));
+  await login(page);
+  const trigger = page.getByRole('button', { name: 'Bildirimler', exact: true });
+  await expect(trigger).toHaveAccessibleDescription('22 okunmamış bildirim');
+  await trigger.click();
+  const preview = page.getByRole('dialog', { name: 'Bildirim önizlemesi' });
+  await page.screenshot({ path: `test-results/notification-delete-${testInfo.project.name}.png` });
+  await preview.getByRole('button', { name: 'Etkinlik iptal edildi bildirimini sil', exact: true }).click();
+  await expect(preview.getByRole('heading', { name: 'Etkinlik iptal edildi', exact: true })).toHaveCount(0);
+  await expect(trigger).toHaveAccessibleDescription('21 okunmamış bildirim');
+  await expect(trigger).not.toHaveClass(/has-cancellation/);
+  await page.getByRole('link', { name: 'Tüm bildirimler', exact: true }).click();
+  await page.getByRole('button', { name: 'Sonraki', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Bildirim 0', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Okundu işaretle', exact: true }).click();
+  await expect(page.getByText('OKUNDU', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Bildirim 0 bildirimini sil', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Bildirim 20', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sonraki', exact: true })).toHaveCount(0);
+  await expect(page.locator('.notification-list article')).toHaveCount(20);
+  await expect(trigger).toHaveAccessibleDescription('20 okunmamış bildirim');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Bildirim 20', exact: true })).toBeVisible();
+  expect(await system.models.Notification.countDocuments()).toBe(20);
+  expect(await system.models.Notification.countDocuments({ title: 'Bildirim 0' })).toBe(0);
+});
+
 test('rezervasyonlu admin formunda alanlar kilitli; açıklama değişikliği kilitli değerleri korur', async ({ page }, testInfo) => {
   await system.reservations.create(user, { eventId: event.id, ticketTypeId: event.ticketTypes[0].id, quantity: 1 }, randomUUID());
   await login(page, 'admin');

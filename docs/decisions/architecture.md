@@ -159,6 +159,13 @@ ayırt edilip kırmızı gösterilir; veri modeli/API ve bildirim üretim kurall
 dışarı tıklama veya odağın dışarı taşınmasıyla kapanır; Escape odağı zil düğmesine döndürür.
 Mobil panel ekranın sağında ve ölçülen üst barın altında konumlanır.
 
+Tek bildirim silme, bildirim servisi ve kullanıcı kimliğiyle sınırlanan atomik repository
+deleteOne sorgusuyla yapılır; HTTP yalnız kimliği doğrular ve 204 döner. Bildirim kaydı
+silinir, rezervasyon/iade verisi korunur. Panel ve sayfa aynı yenileme olayıyla sayaç ve
+listeyi günceller; son sayfa boşsa önceki sayfaya dönülür. Panel eski ağ yanıtının yeni
+listeyi ezmesini istek sırasıyla önler. Sahiplik/CSRF ve tekrarlı silmenin 404 davranışı
+API testlerinde, iki yüzeyden silme ve sayaç/sayfalama masaüstü/mobil testlerindedir.
+
 ## Etkinlik detay görünümü
 
 Etkinlik detayı, `ibe-main/etkinlik-melike-sahin.html` referansındaki koyu görsel başlık,

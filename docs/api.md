@@ -119,6 +119,7 @@ devre dışı bırakır; kaydetme anındaki kesin kontrol backend transaction'ı
 | POST `/reservations/:id/cancel` | Sahibi | İptal edilmiş/güncel rezervasyon |
 | GET `/me/notifications?page=1` | Sahibi | `{items,unread,page,pages}`, sayfa boyutu 20 |
 | POST `/me/notifications/:id/read` | Sahibi | Okundu işaretli bildirim |
+| DELETE `/me/notifications/:id` | Sahibi | Bildirimi siler; 204 |
 
 Rezervasyon oluştururken `idempotency-key` header'ı zorunlu: 16–80 karakter,
 harf/rakam/tire (UUID uygundur). Aynı kullanıcı+anahtar+gövde mevcut kaydı döndürür;
@@ -130,13 +131,19 @@ Fiyat istemciden alınmaz. Snapshot toplam iptal bildiriminde kullanılır. İad
 bildirimi bir para işleminin gerçekleştiğine dair teknik kayıt değildir; gerçek ödeme,
 iade sağlayıcısı ve iade durum takibi onaylanan MVP dışında tutulmuştur.
 
-## Bloklu etkinlik ve koltuk tutma
+Bildirim silme mevcut CSRF/Origin ve oturum kurallarını kullanır. Başkasının veya
+silinmiş/olmayan bildirim için 404 NOT_FOUND döner; kullanıcı kimliği gövdeden alınmaz.
+Okunmuş ve okunmamış bildirim silinebilir. Silme fiziksel ve kalıcıdır; rezervasyon,
+iptal/iade geçmişi veya para işlemi değiştirilmez. Liste, okunmamış sayısı ve sayfalama
+güncellenir; son sayfa boşalırsa istemci kalan son sayfaya döner. Toplu silme yoktur.
 
 Rezervasyon listesinde ayrıca `category` ve `imageUrl` bulunur. Bunlar etkinliğin güncel
 görsel/kategori bilgisidir; fiyat/koltuk snapshot'ını değiştirmez. Görsel yoksa imageUrl
 null'dır. Yüklenen görselin rezervasyona özel ucu 401/404 sahiplik denetimi ve private,
 no-store cache kuralı kullanır. Seed demo URL'leri doğrudan Pexels'ten gelir; sunucu
 harici URL indirmez. Kaynaklar ve sınırlar: [Demo görselleri](demo-images.md).
+
+## Bloklu etkinlik ve koltuk tutma
 
 | Metot/yol | Erişim | Girdi/sonuç |
 |---|---|---|

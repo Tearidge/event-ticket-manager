@@ -46,6 +46,24 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
   });
   afterAll(async () => { if (system) await system.close(); });
 
+  it('bildirim silme CSRF ve sahiplik ister; sayaç güncellenir ve rezervasyon korunur', async () => {
+    const event = await newEvent();
+    const reservation = (await reserve(user, event)).body;
+    await send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Program değişikliği' });
+    const notification = (await user.agent.get('/api/me/notifications')).body.items[0];
+    const path = `/api/me/notifications/${notification.id}`;
+    expect((await user.agent.delete(path)).status).toBe(403);
+    expect((await send(other, 'delete', path)).status).toBe(404);
+    expect(await system.models.Notification.countDocuments()).toBe(1);
+    expect((await send(user, 'delete', path)).status).toBe(204);
+    const current = (await user.agent.get('/api/me/notifications')).body;
+    expect(current.items).toEqual([]); expect(current.unread).toBe(0); expect(current.pages).toBe(0);
+    expect((await send(user, 'delete', path)).status).toBe(404);
+    expect((await system.repositories.reservations.get(reservation.id)).status).toBe('cancelled');
+    await send(admin, 'post', `/api/admin/events/${event.id}/cancel`, { reason: 'Tekrar' });
+    expect(await system.models.Notification.countDocuments()).toBe(0);
+  });
+
   it('demo URL görselleri liste/detay/rezervasyonda görünür; seed mevcut yüklemeyi değiştirmez', async () => {
     const input = { ...eventData(), title: demoImages[0].title };
     const event = (await send(admin, 'post', '/api/admin/events', input)).body;

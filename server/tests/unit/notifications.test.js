@@ -25,4 +25,16 @@ describe('Bildirim sahipliği ve servis sözleşmesi', () => {
     const notifications = { markRead: vi.fn().mockResolvedValue(result) };
     expect(await createNotificationService({ notifications }).markRead({ id: 'mine' }, 'notice')).toBe(result);
   });
+  it('silme oturum ister ve yalnız sahibinin kaydını siler', async () => {
+    const notifications = { remove: vi.fn().mockResolvedValue(true) };
+    const service = createNotificationService({ notifications });
+    await expect(service.remove(null, 'notice')).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+    expect(notifications.remove).not.toHaveBeenCalled();
+    await expect(service.remove({ id: 'mine' }, 'notice')).resolves.toBeUndefined();
+    expect(notifications.remove).toHaveBeenCalledWith('notice', 'mine');
+  });
+  it('başkasının veya silinmiş bildirimi silmek 404 döndürür', async () => {
+    const service = createNotificationService({ notifications: { remove: vi.fn().mockResolvedValue(false) } });
+    await expect(service.remove({ id: 'mine' }, 'missing')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
 });

@@ -20,6 +20,9 @@
 .notification-preview-empty,.notification-preview>p { margin:0; padding:20px 16px }
 .notification-view-all { display:block; text-align:center; padding:12px 16px; border-top:1px solid var(--line); color:var(--primary); font-weight:650; text-decoration:none }
 .notification-view-all:hover { background:var(--primary-light) }
+.notification-preview-footer { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.notification-preview-footer .text-button { padding:4px 0; font-size:.75rem }
+.notification-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; flex-shrink:0 }
 @media(max-width:760px) {
   .notification-preview { position:fixed; top:var(--notification-top,112px); right:20px; width:340px }
 }

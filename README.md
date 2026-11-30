@@ -54,6 +54,8 @@ Kategoriler mekân şablonlarını sınırlandırmaz. Koltuk seçimsiz etkinlikt
 açıklama, fiyat ve kontenjan belirlenir. Görsel yükleme JPEG/PNG/WebP ve en fazla 2 MB'dır.
 Hesabım ekranında ad/e-posta/şifre değişir; e-posta ve şifre değişikliği mevcut şifreyi
 ister, diğer oturumları kapatır. Para alınmış kabul edilir; iptalde iade edileceği bildirilir.
+Bildirimler sağ üst panelden veya bildirimler sayfasından tek tek silinebilir; yalnız
+bildirim kaldırılır, rezervasyon ve iade geçmişi korunur. Okunmamış sayacı güncellenir.
 Rezervasyonlarım kartlarında etkinliğin güncel görseli de gösterilir; görsel yoksa kategori
 çizimi kullanılır. Demo planları gerçek mekânların resmi koltuk planları değildir.
 
@@ -65,8 +67,8 @@ npm run build
 npm run test:e2e
 ```
 
-- Gerçek MongoDB üzerinde **57 birim + 52 API entegrasyon testi**.
-- Chrome masaüstü/mobil emülasyonunda **32 uçtan uca test**.
+- Gerçek MongoDB üzerinde **59 birim + 53 API entegrasyon testi**.
+- Chrome masaüstü/mobil emülasyonunda **34 uçtan uca test**.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.
 

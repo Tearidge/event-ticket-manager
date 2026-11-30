@@ -94,6 +94,10 @@ export function createApp({ system, sessionStore, secret, origin, production = f
   app.post('/api/me/notifications/:id/read', async (req, res) => {
     res.json(await system.notifications.markRead(req.actor, parse(idSchema, req.params.id)));
   });
+  app.delete('/api/me/notifications/:id', async (req, res) => {
+    await system.notifications.remove(req.actor, parse(idSchema, req.params.id));
+    res.status(204).end();
+  });
   app.use('/api', (req, res, next) => next(new AppError('NOT_FOUND', 'API yolu bulunamadı.', 404)));
   const dist = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
   if (existsSync(dist)) {

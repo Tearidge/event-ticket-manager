@@ -172,6 +172,7 @@ export function createRepositories(models, session = null) {
         return { items: items.map(plain), unread, page, pages: Math.ceil(total / 20) };
       },
       markRead: async (id, userId) => plain(await Notification.findOneAndUpdate({ _id: id, userId }, { $set: { readAt: new Date() } }, { ...opts, new: true })),
+      remove: async (id, userId) => (await Notification.deleteOne({ _id: id, userId }, opts)).deletedCount === 1,
     },
   };
 }
