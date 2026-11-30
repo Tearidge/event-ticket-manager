@@ -141,7 +141,7 @@ test('geçmiş etkinlik arşivlenirken rezervasyon ve bildirim geçmişi değiş
   await expect(dialog.getByText(/İptal veya iade bildirimi oluşturulmaz/)).toBeVisible();
   await dialog.getByLabel('Gerekçe', { exact: false }).fill('Program arşivi');
   await dialog.getByRole('button', { name: 'Arşivle', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Etkinlik arşivlendi');
+  await expect(page.getByRole('status').filter({ hasText: 'Etkinlik arşivlendi' })).toBeVisible();
   expect((await system.repositories.reservations.get(reservation.id)).status).toBe('confirmed');
   expect((await system.repositories.events.get(event.id)).ticketTypes[0].reserved).toBe(1);
   expect(await system.models.Notification.countDocuments()).toBe(0);
@@ -413,6 +413,70 @@ test('başka sekmede değişen tutma eski ekrandan kesinleşmez; yeniden seçim 
   await page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Rezervasyonun oluşturuldu' })).toBeVisible();
   await expect(page.locator('.reserved-seat-list li')).toHaveText(['A Blok · Sıra 1 · Koltuk 2']);
+});
+
+test('sunucu saatiyle tutma süresi hesaplanır; geciken eski müsaitlik yanıtı elenir', async ({ page }) => {
+  const administrator = await system.repositories.users.findByEmail(email('admin'));
+  const demo = await seedAssignedDemo(system, administrator);
+  await page.addInitScript(() => {
+    const originalNow = Date.now;
+    Date.now = () => originalNow() + 3600000;
+  });
+  await login(page);
+  await page.goto(`/etkinlikler/${demo.id}`);
+  await page.getByRole('button', { name: 'A Blok, sıra 1, koltuk 1, müsait', exact: true }).click();
+  await page.getByRole('button', { name: 'Koltukları 5 dakika tut', exact: true }).click();
+  await expect(page.getByRole('timer')).toContainText(/(?:4:\d{2}|5:00)/);
+  const latest = await (await page.request.get(`/api/events/${demo.id}/seats`)).json();
+  const stale = { ...latest, seats: [...latest.seats.filter(s => s.id !== 'A-R1-S2'), { id: 'A-R1-S2', status: 'held' }] };
+  let releaseFirst, firstStarted;
+  const delayed = new Promise(resolve => { releaseFirst = resolve; });
+  const started = new Promise(resolve => { firstStarted = resolve; });
+  let count = 0;
+  await page.route(`**/api/events/${demo.id}/seats`, async route => {
+    if (++count === 1) {
+      firstStarted(); await delayed;
+      await route.fulfill({ json: stale });
+    } else await route.fulfill({ json: latest });
+  });
+  const refresh = page.getByRole('button', { name: 'Müsaitliği yenile', exact: true });
+  await refresh.click(); await started;
+  const second = page.waitForResponse(response => response.url().endsWith(`/events/${demo.id}/seats`));
+  await refresh.click(); await second;
+  const first = page.waitForResponse(response => response.url().endsWith(`/events/${demo.id}/seats`));
+  releaseFirst(); await first;
+  // Wait until both JSON bodies and React updates have had a turn before checking the stale state.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(page.getByRole('button', { name: 'A Blok, sıra 1, koltuk 2, müsait', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true })).toBeEnabled();
+});
+
+test('kesinleştirme cevabı ağda kaybolunca aynı idempotency anahtarıyla tek rezervasyon oluşur', async ({ page }) => {
+  const administrator = await system.repositories.users.findByEmail(email('admin'));
+  const demo = await seedAssignedDemo(system, administrator);
+  await login(page); await page.goto(`/etkinlikler/${demo.id}`);
+  await page.getByRole('button', { name: 'A Blok, sıra 1, koltuk 1, müsait', exact: true }).click();
+  await page.getByRole('button', { name: 'Koltukları 5 dakika tut', exact: true }).click();
+  const confirm = page.getByRole('button', { name: 'Rezervasyonu tamamla', exact: true });
+  await expect(confirm).toBeEnabled();
+  const keys = [], bodies = [];
+  await page.route('**/api/reservations', async route => {
+    keys.push(route.request().headers()['idempotency-key']);
+    bodies.push(route.request().postDataJSON());
+    if (keys.length === 1) {
+      const committed = await route.fetch();
+      expect(committed.status()).toBe(201);
+      await route.abort('failed');
+    } else await route.continue();
+  });
+  await confirm.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await confirm.click();
+  await expect(page).toHaveURL('/rezervasyonlarim');
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy(); expect(keys[1]).toBe(keys[0]);
+  expect(bodies[1]).toEqual(bodies[0]);
+  expect(await system.models.Reservation.countDocuments({ eventId: demo.id, userId: user.id })).toBe(1);
 });
 
 test('koltuk seçimsiz etkinlikte ikiden çok bilet seçeneği, açıklama ve beşten fazla bilet', async ({ page }) => {

@@ -2,15 +2,17 @@ import { z } from 'zod';
 import { AppError } from '../services/errors.js';
 import { imageSchema } from './images.js';
 import { categories } from '../../../shared/seating.js';
+import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '../services/password-policy.js';
 
 export const idSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Geçersiz kayıt kimliği.');
 const text = (min, max) => z.string().trim().min(min).max(max);
 const date = z.string().datetime({ offset: true });
 export const registrationSchema = z.object({
   name: text(2, 80), email: z.email().max(254).transform(v => v.toLowerCase()),
-  password: z.string().min(10).max(128),
+  password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
 }).strict();
-export const loginSchema = registrationSchema.pick({ email: true, password: true });
+// Preserve the existing login request contract independently of new-password policy changes.
+export const loginSchema = z.object({ email: registrationSchema.shape.email, password: z.string().min(10).max(128) }).strict();
 export const profileSchema = z.object({
   name: registrationSchema.shape.name,
   email: registrationSchema.shape.email,
@@ -55,7 +57,7 @@ export const pageSchema = z.object({ page: z.coerce.number().int().min(1).max(10
 export function parse(schema, value) {
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw new AppError('VALIDATION_ERROR', 'Lütfen alanları kontrol edin.', 400,
+    throw new AppError('VALIDATION_ERROR', 'Lütfen alanları kontrol edin.',
       Object.fromEntries(result.error.issues.map(issue => [issue.path.join('.'), issue.message])));
   }
   return result.data;

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { presentEvent, presentEventPage, presentReservation } from './presenters.js';
 import { AppError } from '../services/errors.js';
+import { httpStatusForCode } from './error-status.js';
 import { csrfProtection, createLoginLimiter, newCsrfToken, securityHeaders } from './security.js';
 import { parse, idSchema, registrationSchema, loginSchema, eventSchema, reservationSchema, reasonSchema, listSchema, pageSchema, holdSchema, profileSchema, passwordChangeSchema } from './validation.js';
 
@@ -99,7 +100,7 @@ export function createApp({ system, sessionStore, secret, origin, production = f
     await system.notifications.remove(req.actor, parse(idSchema, req.params.id));
     res.status(204).end();
   });
-  app.use('/api', (req, res, next) => next(new AppError('NOT_FOUND', 'API yolu bulunamadı.', 404)));
+  app.use('/api', (req, res, next) => next(new AppError('NOT_FOUND', 'API yolu bulunamadı.')));
   const dist = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
   if (existsSync(dist)) {
     app.use(express.static(dist));
@@ -110,7 +111,7 @@ export function createApp({ system, sessionStore, secret, origin, production = f
     const known = error instanceof AppError;
     const badJson = error.type === 'entity.parse.failed';
     const tooLarge = error.type === 'entity.too.large';
-    const status = known ? error.status : badJson ? 400 : tooLarge ? 413 : 500;
+    const status = known ? httpStatusForCode(error.code) : badJson ? 400 : tooLarge ? 413 : 500;
     if (status === 500) console.error('Request failed', { name: error.name, code: error.code ?? 'UNEXPECTED' });
     res.status(status).json({ error: {
       code: known ? error.code : badJson ? 'INVALID_JSON' : tooLarge ? 'BODY_TOO_LARGE' : 'INTERNAL_ERROR',

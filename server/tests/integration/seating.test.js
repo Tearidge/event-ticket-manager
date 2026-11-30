@@ -69,7 +69,7 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     const held = (await hold(user, event, ['A-R1-S1'])).body;
     detail = (await admin.agent.get(`/api/admin/events/${event.id}`)).body;
     expect(detail.editRestrictions).toMatchObject({ locked: true, reason: 'active-hold' });
-    await expect(system.events.update(admin.user, event.id, { ...input, location: 'Yeni mekân' })).rejects.toMatchObject({ code: 'EVENT_LOCKED', status: 409 });
+    await expect(system.events.update(admin.user, event.id, { ...input, location: 'Yeni mekân' })).rejects.toMatchObject({ code: 'EVENT_LOCKED' });
     const reservation = (await confirm(user, event, held.id)).body;
     expect((await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...input, location: 'Yeni mekân' })).body.error.code).toBe('EVENT_LOCKED');
     expect((await system.repositories.events.get(event.id)).location).toBe(event.location);
@@ -157,7 +157,7 @@ describe.skipIf(!uri)('Bloklar, fiyatlandırma ve geçici koltuk tutma', () => {
     expect(second.expiresAt).toEqual(first.expiresAt);
     const key = randomUUID();
     const stale = { eventId: event.id, holdId: first.id, holdRevision: first.revision };
-    await expect(system.reservations.create(user.user, stale, key)).rejects.toMatchObject({ code: 'HOLD_CHANGED', status: 409 });
+    await expect(system.reservations.create(user.user, stale, key)).rejects.toMatchObject({ code: 'HOLD_CHANGED' });
     expect((await confirm(user, event, first.id, key, first.revision)).body.error.code).toBe('HOLD_CHANGED');
     expect(await system.models.Reservation.countDocuments()).toBe(0);
     expect(await system.models.SeatAllocation.countDocuments({ status: 'reserved' })).toBe(0);

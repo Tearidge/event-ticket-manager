@@ -10,12 +10,12 @@ export function createNotificationService({ notifications }) {
     async markRead(actor, id) {
       requireUser(actor);
       const notification = await notifications.markRead(id, actor.id);
-      if (!notification) fail('NOT_FOUND', 'Bildirim bulunamadı.', 404);
+      if (!notification) fail('NOT_FOUND', 'Bildirim bulunamadı.');
       return notification;
     },
     async remove(actor, id) {
       requireUser(actor);
-      if (!await notifications.remove(id, actor.id)) fail('NOT_FOUND', 'Bildirim bulunamadı.', 404);
+      if (!await notifications.remove(id, actor.id)) fail('NOT_FOUND', 'Bildirim bulunamadı.');
     },
   };
 }

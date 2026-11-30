@@ -47,6 +47,20 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
   });
   afterAll(async () => { if (system) await system.close(); });
 
+  it('ObjectId API biçimi geçersiz kimlikte 400, bulunamayan geçerli kimlikte 404 döndürür', async () => {
+    for (const id of ['abc', 'g'.repeat(24), 'a'.repeat(25)]) {
+      const result = await user.agent.get(`/api/events/${id}`);
+      expect(result.status).toBe(400);
+      expect(result.body).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Lütfen alanları kontrol edin.', fields: { '': 'Geçersiz kayıt kimliği.' } } });
+      const posted = await send(user, 'post', `/api/reservations/${id}/cancel`);
+      expect(posted.status).toBe(400);
+      expect(posted.body.error.code).toBe('VALIDATION_ERROR');
+    }
+    const missing = await user.agent.get('/api/events/000000000000000000000000');
+    expect(missing.status).toBe(404);
+    expect(missing.body.error).toEqual({ code: 'NOT_FOUND', message: 'Etkinlik bulunamadı.' });
+  });
+
   it('eski bildirimlere tür eklenir; anahtar değişse de açık tür, metin ve okundu durumu korunur', async () => {
     const createdAt = new Date('2026-01-01T12:00:00Z'), readAt = new Date('2026-01-02T12:00:00Z');
     await system.models.Notification.collection.insertMany([
@@ -76,7 +90,7 @@ describe.skipIf(!enabled)('Gerçek MongoDB replica set API akışları', () => {
       { id: ticket.id, name: 'Birinci tür', priceMinor: 1000, capacity: 1 },
       { id: ticket.id, name: 'İkinci tür', priceMinor: 1000, capacity: 10 },
     ] };
-    await expect(system.events.update(admin.user, event.id, body)).rejects.toMatchObject({ code: 'DUPLICATE_TICKET_ID', status: 400 });
+    await expect(system.events.update(admin.user, event.id, body)).rejects.toMatchObject({ code: 'DUPLICATE_TICKET_ID' });
     for (const secondId of [ticket.id, ticket.id.toUpperCase()]) {
       const result = await send(admin, 'patch', `/api/admin/events/${event.id}`, { ...body, ticketTypes: [body.ticketTypes[0], { ...body.ticketTypes[1], id: secondId }] });
       expect(result.status).toBe(400); expect(result.body.error.code).toBe('DUPLICATE_TICKET_ID');

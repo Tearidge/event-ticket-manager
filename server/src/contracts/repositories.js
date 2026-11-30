@@ -1,9 +1,12 @@
 /**
  * Executable code stays in adapters/services; these JSDoc types document their boundary.
- * Entity IDs are strings. Repository records use Date; write/filter inputs can also use
+ * Entity IDs are strings; the current Mongo adapter expects 24 hexadecimal ObjectId strings.
+ * HTTP validates that deliberate public API format before calling services. This string
+ * contract does not promise arbitrary ID formats across adapters. Repository records use Date; write/filter inputs can also use
  * ISO date strings supplied by validated application input. No Mongoose document or HTTP
  * request is part of the entity contracts. Amounts/quantities/revisions are safe integers.
  * Missing single-record reads return null. Storage failures reject unless stated otherwise.
+ * Translated application errors carry code/message/optional fields, never HTTP status.
  * Raw write methods return awaitable driver metadata (not a boolean or updated entity).
  * Services await but do not inspect that metadata; upsertedId is deliberately opaque.
  *

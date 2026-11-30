@@ -21,7 +21,7 @@ export function csrfProtection(origin) {
     const originValid = !req.get('origin') || req.get('origin') === origin;
     if (!originValid || typeof sent !== 'string' || !/^[a-f0-9]{64}$/.test(sent) || !expected || sent.length !== expected.length ||
         !timingSafeEqual(Buffer.from(sent), Buffer.from(expected))) {
-      return next(new AppError('CSRF_INVALID', 'Oturum doğrulaması yenilenmeli. Sayfayı yenileyin.', 403));
+      return next(new AppError('CSRF_INVALID', 'Oturum doğrulaması yenilenmeli. Sayfayı yenileyin.'));
     }
     next();
   };
@@ -35,14 +35,14 @@ export function createLoginLimiter({ limit = 20, windowMs = 15 * 60 * 1000 } = {
     const now = Date.now();
     for (const [key, bucket] of buckets) if (bucket.until <= now) buckets.delete(key);
     if (!buckets.has(req.ip) && buckets.size >= 10000) {
-      return next(new AppError('RATE_LIMITED', 'Çok fazla giriş isteği. Daha sonra tekrar deneyin.', 429));
+      return next(new AppError('RATE_LIMITED', 'Çok fazla giriş isteği. Daha sonra tekrar deneyin.'));
     }
     const bucket = buckets.get(req.ip) ?? { count: 0, until: now + windowMs };
     bucket.count++;
     buckets.set(req.ip, bucket);
     if (bucket.count > limit) {
       res.set('Retry-After', String(Math.ceil((bucket.until - now) / 1000)));
-      return next(new AppError('RATE_LIMITED', 'Çok fazla giriş isteği. Daha sonra tekrar deneyin.', 429));
+      return next(new AppError('RATE_LIMITED', 'Çok fazla giriş isteği. Daha sonra tekrar deneyin.'));
     }
     next();
   };

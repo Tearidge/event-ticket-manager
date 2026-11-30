@@ -36,7 +36,7 @@ export function seatQuote(event, seatIds, calculatePrice) {
 export function createSeatingService({ events, templates, holds, allocations, runInTransaction, calculatePrice, clock }) {
   const seatedEvent = event => {
     assertActiveFuture(event, clock());
-    if (event.bookingMode !== 'assigned') fail('NOT_SEATED', 'Bu etkinlikte koltuk seçimi bulunmuyor.', 409);
+    if (event.bookingMode !== 'assigned') fail('NOT_SEATED', 'Bu etkinlikte koltuk seçimi bulunmuyor.');
   };
   const publicHold = hold => {
     if (!hold || hold.status !== 'active' || new Date(hold.expiresAt) <= clock()) return null;
@@ -66,7 +66,7 @@ export function createSeatingService({ events, templates, holds, allocations, ru
         const event = await repos.events.get(eventId);
         seatedEvent(event);
         const quote = seatQuote(event, seatIds, calculatePrice);
-        if (!await repos.events.touch(eventId, now)) fail('EVENT_INACTIVE', 'Etkinlik rezervasyona kapalı.', 409);
+        if (!await repos.events.touch(eventId, now)) fail('EVENT_INACTIVE', 'Etkinlik rezervasyona kapalı.');
         let current = await repos.holds.current(actor.id, eventId);
         if (current && new Date(current.expiresAt) <= now) {
           await repos.allocations.releaseHold(current.id);
@@ -89,7 +89,7 @@ export function createSeatingService({ events, templates, holds, allocations, ru
       requireUser(actor);
       return runInTransaction(async repos => {
         const event = await repos.events.get(eventId);
-        if (!event) fail('NOT_FOUND', 'Etkinlik bulunamadı.', 404);
+        if (!event) fail('NOT_FOUND', 'Etkinlik bulunamadı.');
         // An event write orders release against confirmation and administrator changes.
         if (event.status === 'active' && new Date(event.startsAt) > clock()) await repos.events.touch(eventId, clock());
         const current = await repos.holds.current(actor.id, eventId);

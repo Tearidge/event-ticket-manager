@@ -3,6 +3,12 @@
 Base URL: `/api`. JSON gövdeleri, aynı origin cookie oturumu. Başarılı okumalar 200,
 oluşturma 201, çıkış 204. Hatalar `{error:{code,message,fields?}}` biçiminde.
 
+Kayıt kimlikleri mevcut API sözleşmesinde 24 hexadecimal karakterli ObjectId
+metinleridir; biçimde büyük/küçük harf kabul edilir. Geçersiz biçim HTTP katmanında
+400 VALIDATION_ERROR ve fields ile reddedilir; biçimi geçerli fakat bulunamayan kayıt
+404 NOT_FOUND döndürür. Repository string kimlik sözleşmesi keyfi biçim desteği değildir.
+Hata durumunu HTTP katmanı uygulama kodundan eşler; servis ve Mongo hatası HTTP durumu taşımaz.
+
 Durumlar: 400 doğrulama, 401 giriş gerekli/hatalı giriş, 403 yetki/CSRF,
 404 bulunamadı veya kullanıcıya ait değil, 409 iş kuralı çakışması, 429 giriş sınırı.
 Beklenmeyen hatalarda 500; stack, parola veya DB ayrıntısı gönderilmez.

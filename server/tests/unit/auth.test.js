@@ -4,6 +4,7 @@ import { createAuthService } from '../../src/services/auth.js';
 function fixture() {
   let stored = { id: 'user-1', name: 'User', email: 'user@example.test', role: 'user', passwordHash: 'hash:old-password', authVersion: 0 };
   const users = {
+    create: vi.fn(async input => ({ id: 'new-user', authVersion: 0, ...input })),
     get: vi.fn(async () => ({ ...stored })),
     findByEmail: vi.fn(async email => email === stored.email ? { ...stored } : null),
     updateAccount: vi.fn(async (id, input, expected, revoke) => {
@@ -18,6 +19,35 @@ function fixture() {
 }
 
 describe('Altyapıdan bağımsız hesap kuralları', () => {
+  it.each([9, 129])('HTTP olmadan %i karakterlik yeni parola iki akışta da reddedilir', async length => {
+    const { auth, actor, users, passwords, peek } = fixture();
+    const invalid = 'x'.repeat(length);
+    await expect(auth.register({ name: 'Yeni', email: 'new@example.test', password: invalid })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR', fields: { password: 'Parola 10–128 karakter olmalıdır.' },
+    });
+    await expect(auth.changePassword(actor, { currentPassword: 'old-password', newPassword: invalid })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR', fields: { newPassword: 'Parola 10–128 karakter olmalıdır.' },
+    });
+    expect(passwords.hash).not.toHaveBeenCalled();
+    expect(users.create).not.toHaveBeenCalled();
+    expect(users.updateAccount).not.toHaveBeenCalled();
+    expect(peek().authVersion).toBe(0);
+  });
+  it.each([10, 128])('yeni parola sınırda kabul edilir: %i', async length => {
+    const { auth, actor, users, passwords, peek } = fixture();
+    const valid = 'x'.repeat(length);
+    await auth.register({ name: 'Yeni', email: 'new@example.test', password: valid });
+    expect(users.create).toHaveBeenCalledWith(expect.objectContaining({ passwordHash: 'hash:' + valid }));
+    await auth.changePassword(actor, { currentPassword: 'old-password', newPassword: valid });
+    expect(passwords.hash).toHaveBeenCalledTimes(2);
+    expect(peek().authVersion).toBe(1);
+  });
+  it('giriş servisi eski kısa parolayı doğrular; yeni parola politikasını uygulamaz', async () => {
+    const { auth, users, passwords } = fixture();
+    users.findByEmail.mockResolvedValue({ id: 'legacy', name: 'Legacy', role: 'user', email: 'old@example.test', passwordHash: 'hash:short' });
+    expect((await auth.login({ email: 'old@example.test', password: 'short' })).user.id).toBe('legacy');
+    expect(passwords.hash).not.toHaveBeenCalled();
+  });
   it('oturumsuz profil ve şifre değişikliği reddedilir', async () => {
     const { auth } = fixture();
     await expect(auth.updateProfile(null, { name: 'Yeni', email: 'user@example.test' })).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });

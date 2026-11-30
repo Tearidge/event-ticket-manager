@@ -67,8 +67,8 @@ npm run build
 npm run test:e2e
 ```
 
-- Gerçek MongoDB üzerinde **63 birim + 58 API entegrasyon testi**.
-- Chrome masaüstü/mobil emülasyonunda **34 uçtan uca test**.
+- **73 birim + gerçek MongoDB üzerinde 59 API entegrasyon testi**.
+- Chrome masaüstü/mobil emülasyonunda **38 uçtan uca test**.
 - İki sekmede değişen tutmanın eski revision ile kesinleştirilmesi, transaction rollback,
   süre sonu, eşzamanlı satış, idempotency, sahiplik ve oturum iptali test edilir.
 - Bilet kimlikleri benzersiz ve etkinliğe ait olmalıdır; yeni türlerin kimliğini backend
@@ -87,6 +87,9 @@ kesinleştirmede transaction içinde doğrulanır; başka sekmede değişmişse 
 döner. Bildirim sahipliği ve bulunamadı davranışı ayrı bildirim servisindedir.
 Görsel URL'leri HTTP sunum katmanında üretilir; public liste verilen `clock` ile süzülür.
 İptal bildirimlerini saf oluşturucular hazırlar; arayüz rengi açık `type` alanından seçer.
+İş hataları HTTP durumu taşımaz; durum eşlemesi HTTP katmanındadır. Ortak parola
+politikası kayıt/şifre değiştirme servislerinde de uygulanır. Update şablonu transaction
+repository'sinden okur; koltuk rezervasyonu yaşam döngüsü tek custom hook'a ayrılmıştır.
 Repository metotlarının parametre/dönüş sözleşmeleri [JSDoc dosyasında](server/src/contracts/repositories.js)
 tanımlı ve servis factory'lerine bağlıdır. Ortak iptal/iade metni ayrı bildirim metni modülündedir.
 
@@ -95,6 +98,7 @@ serviste quantity/assigned dallarıyla ayrılır; yeni tür eklemenin servisi de
 yapılabileceği iddia edilmez. Ödeme/harici bildirim için henüz kullanılmayan desenler eklenmez.
 
 - [Mimari ve somut SOLID uygulamaları](docs/decisions/architecture.md)
+- [SOLID incelemesi: düzeltmeler, korunan tercihler ve test sınırları](docs/decisions/solid-review.md)
 - [Genişletilebilirlik ve değişiklik etki analizi](docs/decisions/extensibility.md)
 - [API sözleşmeleri](docs/api.md) · [Koltuk ve tutarlılık modeli](docs/seating.md)
 - [Masaüstü görünümü](docs/screenshots/home-desktop.png) · [Koltuk seçimi](docs/screenshots/seating-desktop.png)

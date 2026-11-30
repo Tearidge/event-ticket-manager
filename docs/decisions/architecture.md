@@ -14,6 +14,13 @@ Yeni özellikten önce etki analizi ve önemli değişiklikler için kullanıcı
 uygulamaları servis factory'lerine dışarıdan verir. Servisler HTTP/Mongoose import etmez.
 Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriyle ifade edilir.
 
+AppError code/message/fields taşır; HTTP durumları yalnız `http/error-status.js` içinde
+eşlenir. Mongo adaptörünün dönüştürdüğü hatalar da bu sözleşmededir. Ortak parola
+politikası kayıt ve şifre değiştirme servislerinde uygulanır. Update şablon okuması
+transaction repository'sini kullanır; aynı yerleşimin snapshot'ı korunur.
+Koltuk ekranının rezervasyon yaşam döngüsü tek custom hook'tadır; görünüm HTML ve blok
+gezinmesini yönetir. [Bulgular, korunan tercihler ve regresyon sınırları](solid-review.md).
+
 `contracts/repositories.js` mevcut metotların parametrelerini, entity/snapshot biçimlerini,
 null/false ve hata davranışlarını tanımlar. Auth, etkinlik, rezervasyon, koltuk ve bildirim
 factory'leri bu tipleri `@param` üzerinden kullanır; Mongo repository ve transaction

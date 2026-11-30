@@ -80,7 +80,7 @@ export function createRepositories(models, session = null) {
       async release(id, ticketId, quantity) {
         const result = await Event.updateOne({ _id: id, ticketTypes: { $elemMatch: { _id: ticketId, reserved: { $gte: quantity } } } },
           { $inc: { 'ticketTypes.$.reserved': -quantity } }, opts);
-        if (result.modifiedCount !== 1) throw new AppError('INVENTORY_CONFLICT', 'Kontenjan güncellenemedi.', 409);
+        if (result.modifiedCount !== 1) throw new AppError('INVENTORY_CONFLICT', 'Kontenjan güncellenemedi.');
       },
       finish: (id, status, reason, now) => Event.updateOne({ _id: id }, {
         $set: { status, reason, finishedAt: now, 'ticketTypes.$[].reserved': 0 },
@@ -111,13 +111,13 @@ export function createRepositories(models, session = null) {
       async claim(eventId, userId, holdId, seatIds, expiresAt, now) {
         await SeatAllocation.deleteMany({ eventId, seatId: { $in: seatIds }, status: 'held', expiresAt: { $lte: now } }, opts);
         const busy = await read(SeatAllocation.exists({ eventId, seatId: { $in: seatIds } }));
-        if (busy) throw new AppError('SEAT_UNAVAILABLE', 'Seçilen koltuklardan biri artık müsait değil.', 409);
+        if (busy) throw new AppError('SEAT_UNAVAILABLE', 'Seçilen koltuklardan biri artık müsait değil.');
         await SeatAllocation.insertMany(seatIds.map(seatId => ({ eventId, userId, holdId, seatId, expiresAt, status: 'held' })), opts);
       },
       async confirm(holdId, reservationId, count, now) {
         const result = await SeatAllocation.updateMany({ holdId, status: 'held', expiresAt: { $gt: now } },
           { $set: { status: 'reserved', reservationId }, $unset: { expiresAt: '' } }, opts);
-        if (result.modifiedCount !== count) throw new AppError('HOLD_EXPIRED', 'Koltuk tutma süresi doldu. Yeniden seçim yapın.', 409);
+        if (result.modifiedCount !== count) throw new AppError('HOLD_EXPIRED', 'Koltuk tutma süresi doldu. Yeniden seçim yapın.');
       },
       releaseHold: holdId => SeatAllocation.deleteMany({ holdId, status: 'held' }, opts),
       releaseHeldForEvent: eventId => SeatAllocation.deleteMany({ eventId, status: 'held' }, opts),
@@ -156,14 +156,14 @@ export function createRepositories(models, session = null) {
             { $set: input, ...(revokeSessions ? { $inc: { authVersion: 1 } } : {}) },
             { ...opts, new: true, runValidators: true }));
         } catch (error) {
-          if (error.code === 11000) throw new AppError('DUPLICATE_EMAIL', 'E-posta zaten kayıtlı.', 409);
+          if (error.code === 11000) throw new AppError('DUPLICATE_EMAIL', 'E-posta zaten kayıtlı.');
           throw error;
         }
       },
       async create(input) {
         try { return await create(User, input); }
         catch (error) {
-          if (error.code === 11000) throw new AppError('DUPLICATE_EMAIL', 'E-posta zaten kayıtlı.', 409);
+          if (error.code === 11000) throw new AppError('DUPLICATE_EMAIL', 'E-posta zaten kayıtlı.');
           throw error;
         }
       },
@@ -195,8 +195,8 @@ export function createTransactionRunner(connection, models) {
       });
     } catch (error) {
       if (error.code === 11000) {
-        if (error.keyPattern?.seatId) throw new AppError('SEAT_UNAVAILABLE', 'Seçilen koltuklardan biri artık müsait değil.', 409);
-        throw new AppError('IDEMPOTENCY_RACE', 'İstek zaten işlendi.', 409);
+        if (error.keyPattern?.seatId) throw new AppError('SEAT_UNAVAILABLE', 'Seçilen koltuklardan biri artık müsait değil.');
+        throw new AppError('IDEMPOTENCY_RACE', 'İstek zaten işlendi.');
       }
       throw error;
     } finally { await session.endSession(); }

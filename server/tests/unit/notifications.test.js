@@ -17,7 +17,7 @@ describe('Bildirim sahipliği ve servis sözleşmesi', () => {
   });
   it('başkasının veya olmayan bildirim aynı 404 davranışını verir', async () => {
     const notifications = { markRead: vi.fn().mockResolvedValue(null) };
-    await expect(createNotificationService({ notifications }).markRead({ id: 'mine' }, 'other')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+    await expect(createNotificationService({ notifications }).markRead({ id: 'mine' }, 'other')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(notifications.markRead).toHaveBeenCalledWith('other', 'mine');
   });
   it('okundu sonucu aynen döner', async () => {
@@ -35,6 +35,6 @@ describe('Bildirim sahipliği ve servis sözleşmesi', () => {
   });
   it('başkasının veya silinmiş bildirimi silmek 404 döndürür', async () => {
     const service = createNotificationService({ notifications: { remove: vi.fn().mockResolvedValue(false) } });
-    await expect(service.remove({ id: 'mine' }, 'missing')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+    await expect(service.remove({ id: 'mine' }, 'missing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
