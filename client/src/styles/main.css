@@ -319,8 +319,10 @@ strong {
   gap:35px
 }
 .filters {
-  padding-right:4px
+  min-width:0;
+  align-self:start
 }
+.filter-fields { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px 16px; box-shadow:0 4px 14px #1026270d }
 .filter-heading {
   display:flex;
   align-items:center;
@@ -375,6 +377,7 @@ input[type=radio] {
   padding:9px
 }
 .filter-note {
+  margin-bottom:0;
   font-size:.75rem;
   color:var(--muted);
   line-height:1.7;
