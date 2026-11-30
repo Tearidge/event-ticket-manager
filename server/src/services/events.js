@@ -1,7 +1,12 @@
 import { assertActiveFuture, fail, requireAdmin } from './errors.js';
-import { formatRefund } from './reservations.js';
+import { formatRefund } from './notification-messages.js';
 import { blockCapacity } from '../../../shared/seating.js';
 
+/**
+ * @param {Pick<import('../contracts/repositories.js').UnitOfWork, 'events'|'reservations'|'templates'|'holds'> & {
+ * runInTransaction:import('../contracts/repositories.js').TransactionRunner,
+ * clock:import('../contracts/repositories.js').Clock}} dependencies
+ */
 export function createEventService({ events, reservations, templates, holds, runInTransaction, clock }) {
   const materialize = async (input, current) => {
     const { templateId, blockPrices, ...data } = input;

@@ -85,6 +85,8 @@ bu alana yazmayın. E2E ayrı `event_ticket_manager_test_e2e` DB'si ve 3002 port
 saat ve fiyatlandırma fonksiyonu composition noktasında verilir. Koltuk tutmanın revision'ı
 kesinleştirmede transaction içinde doğrulanır; başka sekmede değişmişse `409 HOLD_CHANGED`
 döner. Bildirim sahipliği ve bulunamadı davranışı ayrı bildirim servisindedir.
+Repository metotlarının parametre/dönüş sözleşmeleri [JSDoc dosyasında](server/src/contracts/repositories.js)
+tanımlı ve servis factory'lerine bağlıdır. Ortak iptal/iade metni ayrı bildirim metni modülündedir.
 
 OCP örneği dışarıdan verilen fiyatlandırma fonksiyonudur. Rezervasyon türleri mevcut
 serviste quantity/assigned dallarıyla ayrılır; yeni tür eklemenin servisi değiştirmeden

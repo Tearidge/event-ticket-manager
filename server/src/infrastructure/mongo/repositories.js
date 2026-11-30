@@ -20,6 +20,7 @@ const withImage = ({ image, ...input }) => ({
 });
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** @returns {import('../../contracts/repositories.js').UnitOfWork} */
 export function createRepositories(models, session = null) {
   const { Event, Reservation, User, Notification, SeatingTemplate, SeatHold, SeatAllocation } = models;
   const opts = session ? { session } : {};
@@ -181,6 +182,7 @@ export function createRepositories(models, session = null) {
   };
 }
 
+/** @returns {import('../../contracts/repositories.js').TransactionRunner} */
 export function createTransactionRunner(connection, models) {
   return async work => {
     const session = await connection.startSession();

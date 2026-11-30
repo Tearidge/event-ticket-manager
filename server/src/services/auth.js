@@ -1,5 +1,9 @@
 import { fail, requireUser } from './errors.js';
 
+/**
+ * @param {{users:import('../contracts/repositories.js').Users,
+ * passwords:import('../contracts/repositories.js').Passwords}} dependencies
+ */
 export function createAuthService({ users, passwords }) {
   const safe = ({ id, name, email, role }) => ({ id, name, email, role });
   // Version stays inside the server/session boundary; HTTP returns only safe user fields.

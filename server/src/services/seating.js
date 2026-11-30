@@ -27,6 +27,12 @@ export function seatQuote(event, seatIds, calculatePrice) {
   return { seats, lineItems, ...calculatePrice({ lines: lineItems, currency: 'TRY' }) };
 }
 
+/**
+ * @param {Pick<import('../contracts/repositories.js').UnitOfWork, 'events'|'templates'|'holds'|'allocations'> & {
+ * runInTransaction:import('../contracts/repositories.js').TransactionRunner,
+ * calculatePrice:import('../contracts/repositories.js').PriceCalculator,
+ * clock:import('../contracts/repositories.js').Clock}} dependencies
+ */
 export function createSeatingService({ events, templates, holds, allocations, runInTransaction, calculatePrice, clock }) {
   const seatedEvent = event => {
     assertActiveFuture(event, clock());

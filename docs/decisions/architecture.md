@@ -14,6 +14,19 @@ Yeni özellikten önce etki analizi ve önemli değişiklikler için kullanıcı
 uygulamaları servis factory'lerine dışarıdan verir. Servisler HTTP/Mongoose import etmez.
 Sözleşmeler JSDoc, hata kodları ve çalıştırılabilir davranış testleriyle ifade edilir.
 
+`contracts/repositories.js` mevcut metotların parametrelerini, entity/snapshot biçimlerini,
+null/false ve hata davranışlarını tanımlar. Auth, etkinlik, rezervasyon, koltuk ve bildirim
+factory'leri bu tipleri `@param` üzerinden kullanır; Mongo repository ve transaction
+factory'lerinin dönüşleri aynı sözleşmelere bağlanır. Yazma sorguları await edilebilir
+metadata döndürdüğü için PromiseLike<WriteResult/DeleteResult> olarak belirtilir; bunlar
+güncellenmiş entity veya başarı boolean'ı değildir. Archive sayaçları korur,
+releaseHeldForEvent yalnız held kayıtları siler, notifications.remove sahiplik filtresiyle
+boolean döndürür. JSDoc runtime doğrulaması eklemez; iş kuralları servislerde kalır.
+
+`services/notification-messages.js` yalnız ortak iade cümlesini biçimlendirir. Etkinlik
+ve rezervasyon servisi bu küçük modüle bağlıdır; etkinlik servisi rezervasyon modülünden
+metin import etmez. Format ve bildirim davranışı değişmemiştir; yeni servis/desen yoktur.
+
 ### SRP
 
 Koltuk seçimsiz tür kimliklerinin benzersizliği ve etkinliğe aidiyeti etkinlik servisinde,

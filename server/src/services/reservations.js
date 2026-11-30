@@ -1,6 +1,13 @@
 import { assertActiveFuture, fail, requireUser } from './errors.js';
+import { formatRefund } from './notification-messages.js';
 
-/** Business rules receive storage capabilities, clock and price function from composition. */
+/**
+ * Business rules receive storage capabilities, clock and price function from composition.
+ * @param {Pick<import('../contracts/repositories.js').UnitOfWork, 'reservations'|'events'> & {
+ * runInTransaction:import('../contracts/repositories.js').TransactionRunner,
+ * calculatePrice:import('../contracts/repositories.js').PriceCalculator,
+ * clock:import('../contracts/repositories.js').Clock}} dependencies
+ */
 export function createReservationService({ runInTransaction, reservations, events, calculatePrice, clock }) {
   const sameRequest = (prior, input) => {
     const matches = prior.eventId === input.eventId && (input.holdId
@@ -110,8 +117,4 @@ export function createReservationService({ runInTransaction, reservations, event
       return image;
     },
   };
-}
-
-export function formatRefund(amount) {
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(amount / 100) + ' tutarındaki ödemeniz iade edilecektir.';
 }

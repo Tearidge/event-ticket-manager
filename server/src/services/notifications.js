@@ -1,5 +1,6 @@
 import { fail, requireUser } from './errors.js';
 
+/** @param {{notifications:import('../contracts/repositories.js').Notifications}} dependencies */
 export function createNotificationService({ notifications }) {
   return {
     list(actor, page = 1) {
